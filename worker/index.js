@@ -8,6 +8,7 @@ import {handleStage3D4Owner} from './stage3d4-owner-api.js';
 import {prePolicyInvitationAction} from './stage3d4b-invitation-gate.js';
 import {handleStage3D5Team} from './stage3d5-management-api.js';
 import {handleCuratedCatalogue} from './stage4-curated-catalogue.js';
+import {handleStage5Reports} from './stage5-reports.js';
 
 export default {
   async fetch(request, env) {
@@ -37,6 +38,7 @@ export default {
         return env.ASSETS.fetch(new Request(target,request));
       }
     }
+    if(path.startsWith('/api/stage5/'))return handleStage5Reports(request,env);
     if(path.startsWith('/api/stage4/'))return handleCuratedCatalogue(request,env);
     // Existing-Worker first-team activation preserves the legacy static app
     // while keeping Stage 4 play API out of the connected adult-only trial.

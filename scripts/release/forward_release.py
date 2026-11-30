@@ -60,13 +60,19 @@ def stage4_sql_sequence(work,p):
       paths[0]=='supabase/tests/stage1_bootstrap_disposable.sql' and
       paths[-1]=='supabase/tests/stage4_play_assignments_disposable.sql','Frozen Stage 4 SQL sequence differs')
     inventory=p['prior_migrations']+p['migrations']
-    curated=p.get('spec',{}).get('releaseId')=='PR313'
+    reporting=p.get('spec',{}).get('releaseId')=='PR314'
+    curated=p.get('spec',{}).get('releaseId')=='PR313' or reporting
     if curated:
         tail=['supabase/migrations/20261130010000_stage4_curated_templates.sql','supabase/tests/stage4_curated_templates_disposable.sql']
         require(all(workflow.count('psql -X -v ON_ERROR_STOP=1 -f '+name)==1 for name in tail),
           'Reviewed catalogue SQL test sequence absent')
         paths+=tail
-    require(len(inventory)==(27 if curated else 26) and [x for x in paths if x.startswith('supabase/migrations/')]==
+    if reporting:
+        tail=['supabase/migrations/20261130020000_stage5_reports.sql','supabase/tests/stage5_reports_disposable.sql']
+        require(all(workflow.count('psql -X -v ON_ERROR_STOP=1 -f '+name)==1 for name in tail),
+          'Reviewed reporting SQL test sequence absent')
+        paths+=tail
+    require(len(inventory)==(28 if reporting else 27 if curated else 26) and [x for x in paths if x.startswith('supabase/migrations/')]==
       [x['file'] for x in inventory],'Stage 4 migration sequence differs')
     for name in paths:
         path=work/name
@@ -241,7 +247,7 @@ def main():
                 cli=[q.tool('npx'),'--yes','wrangler@4.167.0']
                 require(i.cloud(cli,work)==report['new_worker'],'Active Worker differs from recorded checkpoint')
                 rows=candidate_check(out,report)
-                if rid=='PR313' and not verify_catalogue_landing(out,report,rows):
+                if rid in ('PR313','PR314') and not verify_catalogue_landing(out,report,rows):
                     report['status']='INSTALLED_VERIFICATION_HOLD_NO_REDEPLOY';return 1
                 if args.browser_evidence:
                     require(sha(out/'asset-verification.json')==report['verification_evidence_sha256'],'Stored verification evidence changed')
@@ -288,7 +294,7 @@ def main():
             elif rid=='PR311':
                 require(p['control']['contract']['controlPr']==312,'PR311 corrective control required')
                 build_stage4_candidate(q,work,out,report,p['source'])
-            elif rid=='PR313':
+            elif rid in ('PR313','PR314'):
                 build_stage4_candidate(q,work,out,report,p['source'])
             else:q.worker_candidate(work,out,report)
             entry=i.bundle_entry(out)
@@ -299,7 +305,7 @@ def main():
             return entry
         entry=check('build_and_transport',build)
         def reference():
-            if 'stage4' in s or rid in ('PR311','PR313'):base,target=stage4_reference(q,work,out,args.pg_bin,psql,p)
+            if 'stage4' in s or rid in ('PR311','PR313','PR314'):base,target=stage4_reference(q,work,out,args.pg_bin,psql,p)
             else:base,target=q.reference(work,out,args.pg_bin,psql)
             known={k:{'definition_md5':v,'execute':{'anon':[False,False],'authenticated':[True,False],'service_role':[True,False]}} for k,v in r.FOUR.items()}
             base,target=rec.overlay(base,known),rec.overlay(target,known)
@@ -318,6 +324,9 @@ def main():
                 expected={'relation:'+n for n in s['newEmptyTables']}|{
                   'function:public.tm_stage4_curated_catalogue(p_actor uuid, p_team text, p_role text, p_action text, p_input jsonb)'}
                 require(set(target)-set(base)==expected,'Catalogue schema objects differ from approved additive scope')
+            if rid=='PR314':
+                require(set(target)-set(base)=={'function:public.tm_stage5_reports(p_actor uuid, p_team text, p_role text, p_action text)'},
+                  'Reporting schema objects differ from approved read-only RPC scope')
             return base,target
         base,target=check('synthetic_reference',reference)
         rows=candidate_check(out,report);check_source(q,work,p,prior,mode)
@@ -375,7 +384,7 @@ def main():
         new=i.cloud(cli,work);require(new['version_id']!=a['worker']['version_id'] and new['deployment_id']!=a['worker']['deployment_id'] and new['prior_version_available'] and new['required_secret_present'],'New Worker or rollback target not verified')
         report.update(R5='INSTALLED',status='INSTALLED_VERIFICATION_PENDING',new_worker=new);checkpoint()
         write_verification(out,report,rows)
-        if rid=='PR313' and not verify_catalogue_landing(out,report,rows):report['status']='INSTALLED_VERIFICATION_HOLD_NO_REDEPLOY'
+        if rid in ('PR313','PR314') and not verify_catalogue_landing(out,report,rows):report['status']='INSTALLED_VERIFICATION_HOLD_NO_REDEPLOY'
         return 0 if report['status']=='INSTALLED_SMOKE_PASS_OWNER_ACCEPTANCE_PENDING' else 1
     except Exception as e:
         report['errors'].append({'check':'controller','reason':str(e) if isinstance(e,Stop) else type(e).__name__})
