@@ -585,7 +585,7 @@ async function renderOwnerDashboard(epoch){
   button('Manage club branding',()=>void openOwnerBranding(),actions(moderation));
   if(CLOUD_STAGE4_TACTICS_ENABLED){
     const templates=card('Play template library',grid);
-    info('Owner-authored reusable plays. Collection of Free Account plays is disabled until licence and account eligibility are verified.',templates);
+    info('Review original plays, owner-authored templates and explicitly submitted coach contributions. Automatic collection remains disabled.',templates);
     button('Manage play templates',()=>void openOwnerTemplates(),actions(templates));
   }
   const invite=card('Invite an adult',grid);
@@ -616,6 +616,170 @@ async function renderOwnerDashboard(epoch){
     attrs:{href:'cloud-owner.html'},parent:actions(help)});
 }
 
+// Curated catalogue reuses the existing signed-in shell and original E5 viewer.
+async function curatedCall(action,input,current,ctx=null){
+  if(!current())throw Object.assign(new Error(),{code:'scope-denied'});
+  const body=ctx?{action,input,teamId:ctx.teamId,role:action==='team.submit'||action==='team.withdraw'?'team_coach':roleForAction(ctx,'play.draft.edit')}:{action,input};
+  const bearer=await auth.verifiedBearer();
+  if(!current())throw Object.assign(new Error(),{code:'scope-denied'});
+  let response;try{response=await fetch('/api/stage4/v1/catalogue',{method:'POST',mode:'same-origin',credentials:'omit',cache:'no-store',redirect:'error',
+    headers:{Authorization:'Bearer '+bearer,'Content-Type':'application/json'},body:JSON.stringify(body)});}
+  catch{throw Object.assign(new Error(),{code:'service-unavailable'});}
+  const value=await response.json().catch(()=>null);
+  if(!response.ok||value?.ok!==true)throw Object.assign(new Error(),{code:value?.code||'service-unavailable'});
+  return value;
+}
+function catalogueError(e){
+  return ({'ineligible-source':'This play is not an eligible authored, privacy-reviewed source.',
+    'already-submitted':'This exact play revision has already been submitted.',
+    'premium-locked':'Premium access is not available until a supported entitlement is active.',
+    'catalogue-full':'Catalogue capacity reached. No record was changed.',
+    'stale-version':'The catalogue changed. Reopen and review the current revision.'})[e?.code]||explain(e);
+}
+const catalogueSport=s=>String(s||'').toLowerCase().replace(/[ _]+/g,'-');
+const catalogueSportLabels={'oztag':'Oztag','rugby-league':'Rugby league','league-tag':'League tag'};
+async function renderCuratedCatalogue(panel,current,ctx=null){
+  const owner=!ctx;
+  const call=(action,input={})=>curatedCall(action,input,current,ctx);
+  const loading=info('Loading curated templates…',panel);
+  let data;
+  try{data=await call(owner?'owner.list':'team.list');}
+  catch(e){if(current())loading.textContent=catalogueError(e);return;}
+  if(!current()||!panel.isConnected)return;
+  if(!Array.isArray(data.records)||!Array.isArray(owner?data.sources:data.submissions)){loading.textContent='Catalogue unavailable. No changes made.';return;}
+  loading.remove();
+  const sourceRows=owner?[...data.sources]:[];
+  if(owner){
+    const {starterPlays}=await import('./play-starters.js');
+    if(!current()||!panel.isConnected)return;
+    for(const p of starterPlays())sourceRows.push({sourceType:'starter',sourceId:p.id,sourceVersion:p.rev,name:p.name,category:p.category,sport:'oztag',state:'original',author:'Original starter library'});
+  }
+  const rows=[...sourceRows.map(r=>({...r,kind:'source'})),...data.records.map(r=>({...r,kind:'catalogue'}))];
+  info(owner?'Review original, owner-authored and explicitly contributed plays. Free templates are available to authorised coaches; premium templates remain locked. No automatic collection.':'Copy a free template into your own independent coach draft. Premium templates are listed but not available for copying.',panel);
+  const filters=h('div',{className:'cloud-form',parent:panel});
+  const search=field(filters,'Search catalogue','catalogueQuery',{type:'search',required:false});
+  const makeFilter=(label,name,values)=>selectField(filters,label,name,[['','All'],...values.map(x=>[x,x])]);
+  const distinct=values=>[...new Set(values.filter(Boolean))].sort();
+  const sport=makeFilter('Sport','catalogueSport',distinct(rows.map(r=>catalogueSport(r.sport))));
+  const category=makeFilter('Category','catalogueCategory',distinct(rows.map(r=>r.category)));
+  const status=makeFilter('Status','catalogueStatus',distinct(rows.map(r=>r.state)));
+  const author=owner?makeFilter('Author','catalogueAuthor',distinct(rows.map(r=>r.author))):null;
+  const short=owner?selectField(filters,'Shortlist','catalogueShortlist',[['','All'],['yes','Shortlisted']]):null;
+  const summary=h('p',{className:'cloud-muted',attrs:{role:'status','aria-live':'polite'},parent:panel});
+  const list=h('div',{parent:panel}),pager=actions(panel);let page=0;
+  const edit=card(null,panel);edit.hidden=true;
+  const refresh=()=>owner?openOwnerTemplates():showTab();
+  async function perform(fn){
+    if(!current()||state.busy)return;
+    state.busy=true;
+    try{await fn();}catch(e){if(current())message(catalogueError(e),true);}
+    finally{state.busy=false;}
+  }
+  async function watch(r){
+    const source=r.kind==='source';
+    const action=owner?(source?'owner.source':'owner.read'):'team.read';
+    const input=source?{sourceType:r.sourceType,sourceId:r.sourceId,sourceVersion:r.sourceVersion}:{catalogueId:r.catalogueId,expectedVersion:r.version};
+    const value=await call(action,input);
+    if(!current())return;
+    const play=value.play;
+    if(owner)await openOwnerPlay({...play,sport:catalogueSportLabels[catalogueSport(r.sport)]||play.sport||'Oztag'},current);
+    else await openE5({play,playId:r.catalogueId,revisionId:'catalogue-'+r.version,version:r.version},'view');
+  }
+  function editor(r,existing=null){
+    if(!current())return;
+    edit.hidden=false;edit.replaceChildren();
+    h('h3',{text:r.kind==='source'?(existing?'Replace '+existing.name:'Curate '+r.name):'Manage '+r.name,parent:edit});
+    const source=r.kind==='source';
+    const f=form(edit,async d=>{
+      if(!current())return;
+      const tags=[...new Set(String(d.get('tags')||'').split(',').map(x=>x.trim()).filter(Boolean))];
+      const fields={state:d.get('state'),tags,shortlisted:d.get('shortlisted')==='yes'};
+      try{
+        if(source){
+          if(d.get('rights')!=='yes')throw Object.assign(new Error(),{code:'ineligible-source'});
+          await call('owner.save',{catalogueId:existing?.catalogueId||'catalogue-'+crypto.randomUUID().replaceAll('-',''),
+            expectedVersion:existing?.version||0,sourceType:r.sourceType,sourceId:r.sourceId,sourceVersion:r.sourceVersion,
+            sport:d.get('sport'),rightsConfirmed:true,...fields});
+        }else await call('owner.update',{catalogueId:r.catalogueId,expectedVersion:r.version,...fields});
+        if(current()){message('Catalogue revision saved. Existing team copies are unchanged.');await refresh();}
+      }catch(e){if(current())message(catalogueError(e),true);}
+    });
+    if(source){
+      const select=selectField(f,'Sport','sport',Object.entries(catalogueSportLabels));
+      select.value=catalogueSportLabels[catalogueSport(r.sport)]?catalogueSport(r.sport):'oztag';
+      const l=h('label',{parent:f});h('input',{attrs:{type:'checkbox',name:'rights',value:'yes',required:'true'},parent:l});
+      l.append(document.createTextNode(' I reviewed this exact play, confirmed the right to distribute it free or commercially, and confirmed there is no personal or confidential information.'));
+    }
+    const select=selectField(f,'Publication status','state',[['draft','Draft / future template'],['free','Published free'],['premium','Premium (locked)'],...(!source?[['withdrawn','Withdrawn']]:[])]);
+    select.value=source?'draft':r.state;
+    field(f,'Tags (comma separated)','tags',{value:(existing?.tags||r.tags||[]).join(', '),required:false,max:480});
+    const l=h('label',{parent:f});const ch=h('input',{attrs:{type:'checkbox',name:'shortlisted',value:'yes'},parent:l});ch.checked=!!(existing?.shortlisted||r.shortlisted);l.append(document.createTextNode(' Shortlist for future templates'));
+    h('button',{className:'cloud-btn primary',text:'Save catalogue revision',attrs:{type:'submit'},parent:f});
+    button('Cancel',()=>{edit.hidden=true;edit.replaceChildren();},actions(edit));
+    edit.scrollIntoView({block:'nearest'});
+  }
+  function render(){
+    if(!current())return;
+    const q=search.value.trim().toLowerCase();
+    const shown=rows.filter(r=>(!q||[r.name,r.author,r.authorRef,r.category,r.sourceType,...(r.tags||[])].some(x=>String(x||'').toLowerCase().includes(q)))&&
+      (!sport.value||catalogueSport(r.sport)===sport.value)&&(!category.value||r.category===category.value)&&(!status.value||r.state===status.value)&&
+      (!author?.value||r.author===author.value)&&(!short?.value||r.shortlisted));
+    const pages=Math.max(1,Math.ceil(shown.length/12));page=Math.min(page,pages-1);
+    summary.textContent=shown.length+' of '+rows.length+' records shown · '+(rows.length-shown.length)+' filtered · page '+(page+1)+' of '+pages;
+    list.replaceChildren();pager.replaceChildren();
+    const entries=readList(list,shown.slice(page*12,page*12+12),(r,row)=>{
+      h('strong',{text:r.name,parent:row});
+      h('small',{text:[r.kind==='source'?r.sourceType:r.state,r.category,r.sport,r.author,r.kind==='catalogue'?'Revision '+r.version:null,r.shortlisted?'Shortlisted':null].filter(Boolean).join(' · '),parent:row});
+      if(r.tags?.length)info(r.tags.join(' · '),row);
+      const a=actions(row),eligible=r.kind==='source'?['active','submitted','original'].includes(r.state):r.eligibility!=='contribution-withdrawn';
+      if(!eligible)info(r.kind==='source'?'Source unavailable for new curation.':'Contribution withdrawn; no new coach copies are available.',row);
+      if(owner){
+        if(eligible||r.kind==='catalogue')button('Review play',()=>void perform(()=>watch(r)),a);
+        if(r.kind==='source'&&eligible){
+          button('Curate source',()=>editor(r),a,{primary:true});
+          if(data.records.length){
+            const target=selectField(row,'Replace an existing template','replace',[['','Choose template'],...data.records.map(x=>[x.catalogueId,x.name+' · v'+x.version])]);
+            button('Replace selected template',()=>{const existing=data.records.find(x=>x.catalogueId===target.value);if(existing)editor(r,existing);},a);
+          }
+        }else if(r.kind==='catalogue'){
+          button('Manage publication and tags',()=>editor(r),a,{primary:true});
+          button('Version history',()=>void perform(async()=>{
+            const value=await call('owner.history',{catalogueId:r.catalogueId});if(!current())return;
+            edit.hidden=false;edit.replaceChildren();h('h3',{text:'Version history: '+r.name,parent:edit});
+            readList(edit,value.records,(v,historyRow)=>{
+              h('strong',{text:'Revision '+v.version+' · '+v.state+' · '+v.name,parent:historyRow});
+              h('small',{text:[v.author,v.sourceType,v.sourceId,'source v'+v.sourceVersion,v.approvedAt].join(' · '),parent:historyRow});
+              button('Review historical revision',()=>void perform(()=>watch({...r,version:v.version,sport:v.sport})),actions(historyRow));
+            });edit.scrollIntoView({block:'nearest'});
+          }),a);
+        }
+      }else if(r.state==='premium')info('Premium · entitlement not available',row);
+      else{
+        button('Watch and Learn',()=>void perform(()=>watch(r)),a);
+        button('Copy template to coach drafts',()=>void perform(async()=>{
+          if(!confirm('Create an independent draft of this exact template revision?'))return;
+          await call('team.copy',{catalogueId:r.catalogueId,expectedVersion:r.version,mutationId:newMutationId()});
+          if(current()){message('Template copied to coach drafts. Review before publishing.');await refresh();}
+        }),a,{primary:true});
+      }
+    });
+    entries.classList.add('plays-grid','cloud-play-catalogue','view-cards');
+    if(pages>1){button('Previous page',()=>{page--;render();},pager,{disabled:page===0});button('Next page',()=>{page++;render();},pager,{disabled:page+1===pages});}
+  }
+  for(const control of [search,sport,category,status,author,short].filter(Boolean))control.addEventListener(control===search?'input':'change',()=>{page=0;render();});
+  render();
+  if(!owner&&hasRole('team_coach')){
+    const mine=card('My submitted plays',panel);
+    readList(mine,data.submissions,(r,row)=>{
+      h('strong',{text:r.name,parent:row});h('small',{text:r.state+' · '+r.revisionId,parent:row});
+      if(r.state==='submitted')button('Withdraw contribution',()=>void perform(async()=>{
+        if(!confirm('Withdraw future use? Existing team copies are not removed.'))return;
+        await call('team.withdraw',{sourceId:r.sourceId});if(current())await refresh();
+      }),actions(row));
+    });
+  }
+}
+
 async function openOwnerTemplates(){
   if(!isOwner()||!CLOUD_STAGE4_TACTICS_ENABLED)return;
   const epoch=++state.epoch,current=()=>isOwner()&&state.epoch===epoch;
@@ -623,6 +787,8 @@ async function openOwnerTemplates(){
   button('Back to Platform',()=>void showTab(),actions());
   const starters=card('Original starter library');
   void renderStarterLibrary(starters,{scope:{current},owner:true}).catch(()=>{if(current())info('Starter library unavailable.',starters);});
+  const curated=card('Curated template catalogue');
+  void renderCuratedCatalogue(curated,current).catch(e=>{if(current())info(catalogueError(e),curated);});
   const panel=card('Owner-authored templates');
   info('Only upload your own original, privacy-reviewed tactics. No team, member, paid account or private draft collection is enabled. Export a reusable copy and import it as a team draft from its Coach context.',panel);
   const loading=info('Loading templates…',panel);
@@ -1632,6 +1798,14 @@ function renderTactics(){
     const a=actions(row);
     if(p.unavailableReason){info('This published revision needs compatibility review. The source has not changed.',row);return;}
     button('Watch and Learn',()=>{if(scope.current())void openE5(p,'view');},a,{primary:true});
+    if(CLOUD_STAGE4_TACTICS_ENABLED&&hasRole('team_coach'))button('Submit my authored play for review',async()=>{
+      if(!scope.current()||state.busy||!confirm('I authored this exact published revision, have permission to share it with the Platform Owner for review and possible free or commercial distribution, and have removed all personal and confidential information. Existing team copies may remain if I later withdraw future use. Submit?'))return;
+      state.busy=true;try{
+        await curatedCall('team.submit',{contributionId:'contribution-'+crypto.randomUUID().replaceAll('-',''),
+          playId:p.playId,revisionId:p.revisionId,consentVersion:'explicit-contribution-v1'},scope.current,c);
+        if(scope.current()){message('Play submitted for Platform Owner review.');await showTab();}
+      }catch(e){if(scope.current())message(catalogueError(e),true);}finally{state.busy=false;}
+    },a);
     if(!CLOUD_STAGE4_TACTICS_ENABLED)button('View diagram and Learn / authored timing',()=>{if(scope.current())viewPlay(p);},a);
   });
   if(!canDraft())return;
@@ -1665,6 +1839,8 @@ function renderTactics(){
     const starters=card('Original starter plays');
     void renderStarterLibrary(starters,{scope,teamId:c.teamId}).catch(()=>{if(scope.current())info('Starter library unavailable.',starters);});
   }
+  if(CLOUD_STAGE4_TACTICS_ENABLED){const catalogue=card('Published template catalogue');
+    void renderCuratedCatalogue(catalogue,scope.current,c).catch(e=>{if(scope.current())info(catalogueError(e),catalogue);});}
   const importer=card('Bring an authored E5 play into this team');
   info('Import an E5 play JSON object or select one play from an original Team Manager library export. Geometry, phases and authored timing are preserved. No encrypted backup or personal information.',importer);
   let importGeneration=0;

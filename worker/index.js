@@ -7,6 +7,7 @@ import {handleStage3D3Registration,stage3D3PolicyGate} from './stage3d3-registra
 import {handleStage3D4Owner} from './stage3d4-owner-api.js';
 import {prePolicyInvitationAction} from './stage3d4b-invitation-gate.js';
 import {handleStage3D5Team} from './stage3d5-management-api.js';
+import {handleCuratedCatalogue} from './stage4-curated-catalogue.js';
 
 export default {
   async fetch(request, env) {
@@ -22,6 +23,21 @@ export default {
         return new Response('Not available in management staging',{status:404,
           headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
     }
+    // Correct the connected production entry, not the legacy GitHub Pages app.
+    if(env?.STAGE3D3_EXISTING_SHARED_WORKER_MODE==='preserve-legacy-pages'&&
+       env?.STAGE3D3_REGISTRATION_MODE==='required'&&env?.STAGE4_TACTICS_MODE==='enabled'){
+      if((path==='/'||path==='/index'||path==='/index.html')&&['GET','HEAD'].includes(request.method)){
+        const url=new URL(request.url);
+        return new Response(null,{status:302,headers:{Location:'/cloud-access'+url.search,'Cache-Control':'no-store'}});
+      }
+      // Explicit legacy compatibility, with original protected assets untouched.
+      if(path==='/legacy'&&['GET','HEAD'].includes(request.method)){
+        if(!env.ASSETS?.fetch)return new Response('Service unavailable',{status:503});
+        const target=new URL(request.url);target.pathname='/';
+        return env.ASSETS.fetch(new Request(target,request));
+      }
+    }
+    if(path.startsWith('/api/stage4/'))return handleCuratedCatalogue(request,env);
     // Existing-Worker first-team activation preserves the legacy static app
     // while keeping Stage 4 play API out of the connected adult-only trial.
     // The historic Worker and demo have no new mode flag until approved install.

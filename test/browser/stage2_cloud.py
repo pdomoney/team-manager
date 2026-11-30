@@ -40,6 +40,10 @@ operations = []
 reject_next_play_save = False
 assignment_mock = None
 templates = []
+curated_enabled = False
+curated_records = []
+curated_submissions = []
+curated_requests = []
 def signed_role(headers):
     auth = headers.get('authorization', '')
     if OWNER_TOKEN in auth:return 'owner'
@@ -172,6 +176,53 @@ def bind(ctx):
                     item['state']='archived';item['version']+=1
                     reply={'ok':True,'code':'ready'};code=200
         route.fulfill(status=code,content_type='application/json',body=json.dumps(reply))
+    def curated_endpoint(route):
+        payload=route.request.post_data_json
+        action=payload.get('action')
+        detail=payload.get('input',{})
+        role=signed_role(route.request.headers)
+        curated_requests.append((role,action,detail))
+        reply={'ok':False,'code':'scope-denied'};code=403
+        if role=='owner' and action.startswith('owner.') and set(payload)=={'action','input'}:
+            if action=='owner.list':
+                sources=[dict(sourceType='contribution',sourceId=s['sourceId'],sourceVersion=1,name=s['name'],
+                    sport='oztag',category='Ruck',author='Synthetic Coach',state='submitted') for s in curated_submissions] if curated_enabled else []
+                reply={'ok':True,'code':'ready','records':curated_records,'sources':sources};code=200
+            elif curated_enabled and action=='owner.source':
+                item=next((s for s in curated_submissions if s['sourceId']==detail.get('sourceId')),None)
+                if item:reply={'ok':True,'code':'ready','play':item['play']};code=200
+            elif curated_enabled and action=='owner.save':
+                item=next((s for s in curated_submissions if s['sourceId']==detail.get('sourceId')),None)
+                if item and detail.get('expectedVersion')==0 and detail.get('rightsConfirmed') is True:
+                    curated_records.append(dict(catalogueId=detail['catalogueId'],version=1,state=detail['state'],sport=detail['sport'],
+                        name=item['name'],category='Ruck',tags=detail['tags'],shortlisted=detail['shortlisted'],author='Synthetic Coach',
+                        sourceType='contribution',sourceId=item['sourceId'],sourceVersion=1,eligibility='current'))
+                    reply={'ok':True,'code':'ready','version':1};code=200
+            elif curated_enabled and action=='owner.history':
+                rows=[x for x in curated_records if x['catalogueId']==detail.get('catalogueId')]
+                reply={'ok':True,'code':'ready','records':rows};code=200
+        elif role=='owner' and payload.get('teamId')==TEAM and payload.get('role')=='team_coach':
+            if action=='team.list':
+                records=[{k:v for k,v in x.items() if k not in ('sourceType','sourceId','sourceVersion','author','shortlisted')} for x in curated_records if x['state']=='free']
+                if curated_enabled:
+                    records.append({'catalogueId':'catalogue-'+'f'*32,'version':1,'state':'premium','sport':'oztag','name':'Locked premium drill','category':'Ruck','tags':[],'eligibility':'current'})
+                reply={'ok':True,'code':'ready','records':records,'submissions':[{k:v for k,v in x.items() if k!='play'} for x in curated_submissions]};code=200
+            elif curated_enabled and action=='team.submit' and detail.get('consentVersion')=='explicit-contribution-v1':
+                item=next((s for s in published if s['playId']==detail.get('playId') and s['revisionId']==detail.get('revisionId')),None)
+                if item:
+                    curated_submissions.append(dict(sourceId=detail['contributionId'],name=item['play']['name'],
+                        playId=item['playId'],revisionId=item['revisionId'],state='submitted',play=item['play']))
+                    reply={'ok':True,'code':'ready'};code=200
+            elif curated_enabled and action=='team.copy':
+                item=next((x for x in curated_records if x['catalogueId']==detail.get('catalogueId') and x['version']==detail.get('expectedVersion') and x['state']=='free'),None)
+                if item:
+                    source=next(s for s in curated_submissions if s['sourceId']==item['sourceId'])
+                    copied=dict(source['play'],builtin=False)
+                    plays.append(dict(playId='copied-catalogue-qa',revisionId='rev-catalogue-copy',version=0,
+                        revisionStatus='draft',publishedRevisionId=None,play=copied))
+                    reply={'ok':True,'code':'ready','playId':'copied-catalogue-qa'};code=200
+        route.fulfill(status=code,content_type='application/json',body=json.dumps(reply))
+    ctx.route('**/api/stage4/v1/catalogue',curated_endpoint)
     ctx.route('**/api/stage3d4/v1/owner',owner_endpoint)
     ctx.route('**/api/stage3d5/v1/team',assignments_endpoint)
     ctx.route('**/auth/v1/user',auth_endpoint)
@@ -396,6 +447,40 @@ with sync_playwright() as p:
         plays[-1]['revisionStatus']=='draft' and plays[-1]['publishedRevisionId'] is None and
         all(p['play']['name']!='Legacy support' for p in published),
         'Historical library selection imports one exact custom-set coach draft without publication')
+    # New commercial catalogue journey through the same signed-in shell.
+    curated_enabled=True
+    library_owner.get_by_role('button',name='Submit my authored play for review',exact=True).click()
+    library_owner.get_by_text('Play submitted for Platform Owner review.',exact=False).wait_for(timeout=15000)
+    checks.ok(len(curated_submissions)==1 and curated_submissions[0]['revisionId']==published[0]['revisionId'],
+        'Coach explicitly submits the exact published revision and contribution consent')
+    library_owner.locator('#club-chips').get_by_role('button',name='Platform',exact=True).click()
+    library_owner.get_by_role('button',name='Manage play templates').click()
+    catalogue=library_owner.locator('section.cloud-card').filter(has=library_owner.get_by_role('heading',name='Curated template catalogue',exact=True))
+    catalogue.get_by_label('Search catalogue').fill(curated_submissions[0]['name'])
+    source=catalogue.locator('.cloud-list-item').filter(has_text='Synthetic Coach').filter(has_text='contribution')
+    source.get_by_role('button',name='Curate source',exact=True).click()
+    catalogue.get_by_label('Publication status').select_option('free')
+    catalogue.get_by_label('Tags (comma separated)').fill('Ruck, Trial')
+    catalogue.get_by_text('Shortlist for future templates',exact=False).click()
+    catalogue.get_by_text('I reviewed this exact play',exact=False).click()
+    catalogue.get_by_role('button',name='Save catalogue revision',exact=True).click()
+    library_owner.get_by_text('Catalogue revision saved.',exact=False).wait_for(timeout=15000)
+    checks.ok(len(curated_records)==1 and curated_records[0]['state']=='free' and curated_records[0]['shortlisted'] and
+        curated_records[0]['tags']==['Ruck','Trial'],'Owner publishes a versioned shortlisted coach contribution with persistent tags')
+    library_owner.locator('#club-chips').get_by_role('button',name='Fictional Comets',exact=True).click()
+    library_owner.locator('#team-chips button').first.click()
+    library_owner.locator('#cloud-nav').get_by_role('button',name='Tactics',exact=True).click()
+    catalogue=library_owner.locator('section.cloud-card').filter(has=library_owner.get_by_role('heading',name='Published template catalogue',exact=True))
+    locked=catalogue.locator('.cloud-list-item').filter(has_text='Locked premium drill')
+    locked.get_by_text('Premium · entitlement not available',exact=True).wait_for(timeout=15000)
+    checks.ok(locked.get_by_role('button',name='Copy template to coach drafts',exact=True).count()==0,
+        'Premium metadata never offers an unentitled copy')
+    catalogue.get_by_role('button',name='Copy template to coach drafts',exact=True).click()
+    library_owner.get_by_text('Template copied to coach drafts.',exact=False).wait_for(timeout=15000)
+    copy_row=library_owner.locator('.cloud-list-item').filter(has_text='Revision rev-catalogue-copy · draft')
+    copy_row.get_by_role('button',name='Edit play',exact=True).wait_for(timeout=15000)
+    checks.ok(len(plays)==3 and plays[-1]['revisionStatus']=='draft' and plays[-1]['publishedRevisionId'] is None and plays[-1]['play']['name']==curated_submissions[0]['name'],
+        'Direct adoption refreshes the independent coach-only draft')
     library_ctx.close()
 
     vol_ctx,volunteer=new_page(browser,VOL_TOKEN)
