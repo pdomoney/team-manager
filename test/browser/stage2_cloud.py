@@ -514,7 +514,13 @@ with sync_playwright() as p:
             f'[{width}] Platform operational report contains no team player names')
         report_page.locator('#club-chips').get_by_role('button',name='Fictional Comets',exact=True).click()
         report_page.locator('#team-chips button').first.click()
-        report_page.locator('#cloud-nav').get_by_role('button',name='More',exact=True).click()
+        # Match the existing CSS breakpoint: the mobile navigation is hidden
+        # on desktop. Assert the active navigation is actually visible.
+        nav=report_page.locator('#cloud-nav' if width<780 else '#cloud-desktop-nav')
+        hidden_nav=report_page.locator('#cloud-desktop-nav' if width<780 else '#cloud-nav')
+        checks.ok(nav.is_visible() and not hidden_nav.is_visible(),
+            f'[{width}] correct responsive navigation is visible')
+        nav.get_by_role('button',name='More',exact=True).click()
         report_page.get_by_role('button',name='Open team reports',exact=True).click()
         report_page.get_by_role('heading',name='Attendance heatmap',exact=True).wait_for(timeout=15000)
         checks.ok(report_page.get_by_text('Synthetic report player',exact=True).count()>0 and
