@@ -222,6 +222,28 @@ def bind(ctx):
                         revisionStatus='draft',publishedRevisionId=None,play=copied))
                     reply={'ok':True,'code':'ready','playId':'copied-catalogue-qa'};code=200
         route.fulfill(status=code,content_type='application/json',body=json.dumps(reply))
+    def report_endpoint(route):
+        payload=route.request.post_data_json
+        role=signed_role(route.request.headers)
+        if role!='owner':
+            route.fulfill(status=403,content_type='application/json',body=json.dumps({'ok':False,'code':'scope-denied'}));return
+        if payload=={'action':'owner.read'}:
+            data={'scope':'platform','asOf':'2026-11-30T00:00:00Z','metrics':{k:1 for k in [
+                'activeAccounts','activeTeams','invitations','pendingInvitations','activatedInvitations','ownerTemplates',
+                'submittedContributions','withdrawnContributions','freeTemplates','premiumTemplates','templateAdoptions']}}
+        elif payload=={'action':'team.read','teamId':TEAM,'role':'team_coach'}:
+            data={'scope':'team','teamId':TEAM,'season':'2026','sport':'oztag','asOf':'2026-11-30T00:00:00Z','today':'2026-11-30',
+                'members':[{'personId':'report-p','name':'Synthetic report player','nameReason':'verified','status':'active'}],
+                'sessions':[{'id':'report-t','kind':'training','date':'2026-11-23','title':'Report training','status':'completed','version':0},
+                    {'id':'report-missing','kind':'training','date':'2026-11-24','title':'Missing roll','status':'planned','version':0}],
+                'attendance':[{'sessionId':'report-t','personId':'report-p','status':'present'}],
+                'availability':[{'sessionId':'report-t','personId':'report-p','response':'yes'}],
+                'duties':[],'competitions':[],'fixtures':[],'matches':[],'selections':[],'jerseys':[],'plays':[],'assignments':[],'adoptions':[],'messages':[]}
+            data['counts']={k:len(v) for k,v in data.items() if isinstance(v,list) and k!='matches'}
+        else:
+            route.fulfill(status=403,content_type='application/json',body=json.dumps({'ok':False,'code':'scope-denied'}));return
+        route.fulfill(status=200,content_type='application/json',body=json.dumps({'ok':True,'code':'ready','data':data}))
+    ctx.route('**/api/stage5/v1/reports',report_endpoint)
     ctx.route('**/api/stage4/v1/catalogue',curated_endpoint)
     ctx.route('**/api/stage3d4/v1/owner',owner_endpoint)
     ctx.route('**/api/stage3d5/v1/team',assignments_endpoint)
@@ -482,6 +504,38 @@ with sync_playwright() as p:
     checks.ok(len(plays)==3 and plays[-1]['revisionStatus']=='draft' and plays[-1]['publishedRevisionId'] is None and plays[-1]['play']['name']==curated_submissions[0]['name'],
         'Direct adoption refreshes the independent coach-only draft')
     library_ctx.close()
+
+    # Actual connected report navigation and filters in the same account shell.
+    for width in (390,1280):
+        report_ctx,report_page=new_page(browser,OWNER_TOKEN,width=width,stage4=True)
+        report_page.get_by_role('button',name='Open platform reports',exact=True).click()
+        report_page.get_by_role('heading',name='Platform operational counts (current snapshot)').wait_for(timeout=15000)
+        checks.ok('Synthetic report player' not in report_page.locator('main').inner_text(),
+            f'[{width}] Platform operational report contains no team player names')
+        report_page.locator('#club-chips').get_by_role('button',name='Fictional Comets',exact=True).click()
+        report_page.locator('#team-chips button').first.click()
+        # Match the existing CSS breakpoint: the mobile navigation is hidden
+        # on desktop. Assert the active navigation is actually visible.
+        nav=report_page.locator('#cloud-nav' if width<780 else '#cloud-desktop-nav')
+        hidden_nav=report_page.locator('#cloud-desktop-nav' if width<780 else '#cloud-nav')
+        checks.ok(nav.is_visible() and not hidden_nav.is_visible(),
+            f'[{width}] correct responsive navigation is visible')
+        nav.get_by_role('button',name='More',exact=True).click()
+        report_page.get_by_role('button',name='Open team reports',exact=True).click()
+        report_page.get_by_role('heading',name='Attendance heatmap',exact=True).wait_for(timeout=15000)
+        checks.ok(report_page.get_by_text('Synthetic report player',exact=True).count()>0 and
+            report_page.get_by_text('No results entered',exact=True).count()>0,
+            f'[{width}] exact-team named attendance and unknown match results restored')
+        report_page.locator('select[name=reportPeriod]').select_option('custom')
+        report_page.locator('input[name=reportFrom]').fill('2026-11-24')
+        report_page.locator('input[name=reportTo]').fill('2026-11-24')
+        report_page.locator('input[name=reportTo]').dispatch_event('change')
+        report_page.get_by_text('2026-11-24 to 2026-11-24',exact=False).wait_for(timeout=15000)
+        checks.ok(report_page.locator('main').get_by_text('Not recorded',exact=True).count()>0,
+            f'[{width}] date-filtered missing roll call remains unknown')
+        checks.ok(report_page.evaluate('document.documentElement.scrollWidth <= innerWidth+1'),
+            f'[{width}] report layout does not overflow viewport')
+        report_ctx.close()
 
     vol_ctx,volunteer=new_page(browser,VOL_TOKEN)
     volunteer.get_by_role('button',name='View your duties').click()

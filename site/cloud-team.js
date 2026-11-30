@@ -21,6 +21,7 @@ import {renderMatchDayRecord} from './cloud-matchday-record.js';
 import {previewCloudPlay} from './cloud-play-board.js';
 import {loadPlayEventDraft} from './play-event-persistence.js';
 import {connectedPlayLibrary,capturePlayScope,resolveAssignedPlay} from './cloud-tactics-library.js';
+import {reportPeriod,buildTeamReport,reportSections,ownerSections,reportCsv,reportText,visibleCount,visibleRate} from './cloud-report-model.js';
 
 const $=id=>document.getElementById(id);
 const main=$('cloud-main'),notice=$('cloud-alert');
@@ -587,6 +588,9 @@ async function renderOwnerDashboard(epoch){
     const templates=card('Play template library',grid);
     info('Review original plays, owner-authored templates and explicitly submitted coach contributions. Automatic collection remains disabled.',templates);
     button('Manage play templates',()=>void openOwnerTemplates(),actions(templates));
+    const reports=card('Platform reports',grid);
+    info('Operational counts and catalogue statistics. Private team records require a separate team grant.',reports);
+    button('Open platform reports',()=>void openConnectedReports(true),actions(reports));
   }
   const invite=card('Invite an adult',grid);
   info('Invite a Manager, Coach, Assistant Coach, adult Player or Volunteer to the existing team. Invitation is not an active team role.',invite);
@@ -1647,7 +1651,175 @@ function renderNotices(place='more',parent=main,archived=false){
     if(place==='home')button('View notices',openNoticeboard,actions(c));
   }).catch(e=>{if(epoch!==state.epoch)return;loading.textContent=explain(e);});
 }
+async function reportRead(context,current){
+  if(!current())throw Object.assign(Error(),{code:'scope-denied'});
+  const body=context.kind==='platform'?{action:'owner.read'}:{action:'team.read',teamId:context.teamId,role:roleForAction(context,'report.summary')};
+  if(context.kind!=='platform'&&!body.role)throw Object.assign(Error(),{code:'scope-denied'});
+  const token=await auth.verifiedBearer();
+  if(!current())throw Object.assign(Error(),{code:'scope-denied'});
+  const response=await fetch('/api/stage5/v1/reports',{method:'POST',mode:'same-origin',credentials:'omit',cache:'no-store',redirect:'error',
+    headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify(body)});
+  const v=await response.json().catch(()=>null);
+  if(!current())throw Object.assign(Error(),{code:'scope-denied'});
+  if(!response.ok||v?.ok!==true)throw Object.assign(Error(),{code:v?.code||'service-unavailable'});
+  return v.data;
+}
+const reportError=e=>e?.code==='report-capacity'?'This team exceeds the safe reporting capacity. No partial results are shown.':e?.message?.startsWith('report-')?'Report evidence did not reconcile. No partial results are shown.':explain(e);
+function reportTable(section,parent){
+  const c=card(section.title,parent);
+  if(!section.rows.length){info('Not recorded for this period.',c);return c;}
+  const wrap=h('div',{className:'rtable-wrap',parent:c});wrap.style.overflowX='auto';
+  const t=h('table',{className:'rtable',attrs:{'aria-label':section.title},parent:wrap});
+  const head=h('tr',{parent:h('thead',{parent:t})});
+  for(const column of section.head)h('th',{text:column,attrs:{scope:'col'},parent:head});
+  const body=h('tbody',{parent:t});
+  for(const record of section.rows){
+    const row=h('tr',{parent:body});
+    record.forEach((v,i)=>{
+      const cell=h(i?'td':'th',{text:String(v??'Not recorded'),attrs:i?{}:{scope:'row'},parent:row});
+      if(i&&section.title==='Attendance heatmap')cell.dataset.attendance=String(v).toLowerCase();
+    });
+  }
+  return c;
+}
+function reportTrainingChart(report,parent){
+  const c=card('Training attendance trend',parent);
+  const trend=report.trend.slice(-16);
+  if(!trend.length){info('No past training sessions in this period.',c);return;}
+  const max=Math.max(5,...trend.filter(x=>x.status==='recorded'&&visibleCount(x.attended)!=='Under 5'&&visibleCount(x.marked)!=='Under 5').map(x=>x.marked));
+  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+  svg.setAttribute('viewBox','0 0 340 155');svg.setAttribute('role','img');
+  svg.setAttribute('aria-label','Training attendance trend: '+trend.map(t=>t.date+' '+(t.status==='recorded'?visibleCount(t.attended):t.status)).join(', '));
+  svg.style.width='100%';svg.style.maxWidth='680px';
+  const shape=(tag,attributes,label)=>{const e=document.createElementNS(svg.namespaceURI,tag);for(const [k,v] of Object.entries(attributes))e.setAttribute(k,String(v));if(label!==undefined)e.textContent=label;svg.append(e);};
+  shape('line',{x1:8,x2:332,y1:112,y2:112,stroke:'currentColor',opacity:'.25'});
+  const spacing=320/trend.length,bw=Math.min(26,spacing-3);
+  trend.forEach((t,i)=>{
+    const x=10+i*spacing+(spacing-bw)/2;
+    const visible=t.status==='recorded'&&visibleCount(t.attended)!=='Under 5'&&visibleCount(t.marked)!=='Under 5';
+    const height=visible?Math.max(1,90*t.attended/max):18;
+    shape('rect',{x,y:112-height,width:bw,height,rx:3,fill:visible?'var(--pitch)':'none',stroke:'currentColor','stroke-dasharray':visible?'none':'3 2'});
+    shape('text',{x:x+bw/2,y:108-height,'font-size':10,'text-anchor':'middle',fill:'currentColor'},visible?String(t.attended):t.status==='cancelled'?'×':'?');
+    shape('text',{x:x+bw/2,y:126,'font-size':8,'text-anchor':'middle',fill:'currentColor'},t.date.slice(5));
+  });
+  c.append(svg);info('Last '+trend.length+' recorded or scheduled past sessions. ? = missing or suppressed; × = cancelled. Late counts as attended.',c);
+}
+function reportHeatmap(report,parent){
+  const c=card('Player attendance details',parent);
+  if(!report.heatDates.length){info('No past sessions in this period.',c);return;}
+  info('Attendance comparison bars use recorded marks only. See the heatmap below for individual session states.',c);
+  for(const p of report.players){
+    const row=h('div',{className:'bar-row',parent:c});h('span',{className:'bar-name',text:p.name,parent:row});
+    if(!p.marked){info('Not recorded',row);continue;}
+    const pct=Math.round(p.attended/p.marked*100),bar=h('span',{className:'bar',attrs:{role:'img','aria-label':pct+'%'},parent:row});
+    const fill=h('i',{parent:bar});fill.style.width=pct+'%';
+    h('span',{text:p.attended+'/'+p.marked+' · '+pct+'%',parent:row});
+  }
+}
+function reportExportControls(parent,sections,metadata,current){
+  const a=actions(parent),privateReport=metadata.scope!=='Platform';
+  const acknowledge=()=>!privateReport||confirm('This team report can contain private player information. Keep the exported report within your authorised team staff. Continue?');
+  button('Copy summary',async()=>{
+    if(!current()||!acknowledge())return;
+    // Match the original Copy summary: no named player/volunteer rows.
+    try{await navigator.clipboard.writeText(reportText(sections.filter(s=>s.title==='At a glance'||s.title.startsWith('Platform operational')||s.title==='Coverage and omissions'),metadata));if(current())message('Report summary copied. Nothing sent.');}
+    catch{if(current())message('Clipboard unavailable.',true);}
+  },a);
+  button('Download CSV',()=>{
+    if(!current()||!acknowledge())return;
+    const url=URL.createObjectURL(new Blob([reportCsv(sections,metadata)],{type:'text/csv;charset=utf-8'}));
+    const link=h('a',{attrs:{href:url,download:'team-manager-report.csv'},parent:a});link.click();link.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),1000);
+  },a);
+  button('Print report',()=>{
+    if(!current()||!acknowledge())return;
+    const printable=window.open('','_blank');
+    if(!printable){message('Allow the print window and retry.',true);return;}
+    printable.opener=null;
+    const d=printable.document;d.title='Team Manager report';
+    const body=d.body;const text=d.createElement('pre');text.style.whiteSpace='pre-wrap';text.style.fontFamily='system-ui,sans-serif';
+    text.textContent=reportText(sections,metadata);body.append(text);
+    printable.focus();printable.print();
+  },a);
+}
+async function openConnectedReports(owner=false){
+  if(owner?!isOwner():!canManage())return;
+  const ctx=state.context,epoch=++state.epoch,current=()=>epoch===state.epoch&&ctx===state.context;
+  clear();main.dataset.view='reports';title(owner?'Platform reports':'Team reports',owner?'Platform operational reporting':'Attendance, results, volunteering and loose ends');
+  const loading=info('Loading authorised reporting evidence…');
+  try{
+    const snapshot=await reportRead(ctx,current);
+    if(!current())return;
+    loading.remove();
+    if(owner){
+      const sections=ownerSections(snapshot);
+      info('Platform operational totals only. Small counts are suppressed. Team player records, attendance and match results are not included.');
+      reportExportControls(main,sections,{scope:'Platform',period:'Current snapshot',asOf:snapshot.asOf},current);
+      sections.forEach(s=>reportTable(s,main));
+      button('Back to Platform',()=>void switchTab('home'),actions());return;
+    }
+    const filter=card('Reporting period');
+    const mode=selectField(filter,'Period','reportPeriod',[['season','Whole season'],['recent','Last 8 weeks'],['event','Competition / tournament'],['custom','Custom dates']]);
+    const comp=selectField(filter,'Competition','reportCompetition',[['','Choose competition'],...snapshot.competitions.map(c=>[c.id,c.name])]);
+    const from=field(filter,'From','reportFrom',{type:'date',required:false}),to=field(filter,'To','reportTo',{type:'date',required:false});
+    const note=info('',filter);
+    const content=h('div',{parent:main});
+    const render=()=>{
+      if(!current())return;content.replaceChildren();
+      comp.parentElement.hidden=mode.value!=='event';from.parentElement.hidden=to.parentElement.hidden=mode.value!=='custom';
+      try{
+        const period=reportPeriod(snapshot,mode.value,{competitionId:comp.value,from:from.value,to:to.value});
+        const report=buildTeamReport(snapshot,ctx,period),sections=reportSections(report);
+        // Heatmap is also part of the export dataset.
+        if(report.heatDates.length)sections.splice(4,0,{title:'Attendance heatmap',head:['Player',...report.heatDates],rows:report.players.map(p=>[p.name,...p.heat.map(x=>x==='apology'?'Excused':x)])});
+        const meta={scope:teamDisplayName(ctx)+' · '+ctx.season,period:period.label,asOf:snapshot.asOf};
+        note.textContent=period.label+' · snapshot '+snapshot.asOf+' · Australia/Sydney. Not recorded is not zero. Current roster, jersey inventory and published library are whole-team snapshots.';
+        reportExportControls(content,sections,meta,current);
+        for(const s of sections){
+          const panel=reportTable(s,content);
+          if(s.title==='Training turnout')reportTrainingChart(report,content);
+          if(s.title==='Player attendance and availability')reportHeatmap(report,content);
+          if(s.title.startsWith('Jersey'))button('Open Jerseys',()=>void managementExperience.open('Jerseys'),actions(panel));
+          if(s.title==='Volunteering')button('Volunteer tally',()=>void managementExperience.open('Volunteer tally'),actions(panel));
+          if(s.title==='Competition and tournament results')button('Competitions',()=>void managementExperience.open('Competitions'),actions(panel));
+          if(s.title==='Tactics and plays')button('Tactics',()=>void switchTab('tactics'),actions(panel));
+          if(s.title.startsWith('Loose ends')){
+            button('Open Schedule',()=>void switchTab('schedule'),actions(panel));
+            button('Open Messages',()=>void managementExperience.open('Messages'),actions(panel));
+          }
+        }
+      }catch(e){note.textContent=e.message==='invalid-report-period'?'Choose a valid reporting period.':reportError(e);}
+    };
+    for(const f of [mode,comp,from,to])f.addEventListener('change',render);
+    render();
+    const compare=card('Season comparison');
+    info('Compare the current team with a separately authorised team-season. A matching club or team name is not evidence of shared identity.',compare);
+    const others=state.contexts.filter(c=>c.kind==='team'&&c.teamId!==ctx.teamId&&c.club===ctx.club&&c.sport===ctx.sport&&c.season!==ctx.season&&roleForAction(c,'report.summary'));
+    if(!others.length)info('No other authorised team seasons are available.',compare);
+    else{
+      const select=selectField(compare,'Compare team-season','compareSeason',[['','Choose team-season'],...others.map(c=>[c.teamId,teamDisplayName(c)+' · '+c.season])]);
+      const out=h('div',{parent:compare});
+      button('Compare seasons',async()=>{
+        if(!current())return;out.replaceChildren();
+        const other=others.find(c=>c.teamId===select.value);if(!other)return;
+        try{
+          const second=await reportRead(other,current);if(!current())return;
+          const firstReport=buildTeamReport(snapshot,ctx,reportPeriod(snapshot));
+          const secondReport=buildTeamReport(second,other,reportPeriod(second));
+          const s={title:'Whole-season comparison (separate teams)',head:['Team-season','Current squad','Training held','Attendance of marked records','Results','Completed duties'],rows:[firstReport,secondReport].map((r,i)=>[
+            teamDisplayName(i?other:ctx)+' · '+r.season,visibleCount(r.squad),visibleCount(r.held),visibleRate(r.present,r.marked),
+            r.results.withResult?[r.results.won,r.results.drawn,r.results.lost].map(visibleCount).join(' / '):'Not recorded',visibleCount(r.completedDuties)])};
+          reportTable(s,out);info('Snapshots: '+firstReport.asOf+' and '+secondReport.asOf,out);
+          reportExportControls(out,[s],{scope:teamDisplayName(ctx)+' / '+teamDisplayName(other),period:'Whole seasons',asOf:firstReport.asOf+' / '+secondReport.asOf},current);
+        }catch(e){if(current())info(reportError(e),out);}
+      },actions(compare));
+    }
+    button('Back to More',()=>void switchTab('more'),actions());
+  }catch(e){if(current()){loading.textContent=reportError(e);button(owner?'Back to Platform':'Back to More',()=>void switchTab(owner?'home':'more'),actions());}}
+}
+
 function openReports(){
+  if(CLOUD_STAGE4_TACTICS_ENABLED)return void openConnectedReports();
   if(!canManage())return;
   const ctx=state.context,epoch=++state.epoch;
   clear();title('Team reports','Attendance, availability and duties');

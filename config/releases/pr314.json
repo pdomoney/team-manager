@@ -1,0 +1,38 @@
+{
+  "releaseId": "PR314",
+  "candidateBranch": "candidate/pr314-connected-reporting",
+  "developmentBase": "89ac40d21ba143f34ab64ccc1b2430b524233e97",
+  "accepted": {
+    "source": "89ac40d21ba143f34ab64ccc1b2430b524233e97",
+    "control": "89ac40d21ba143f34ab64ccc1b2430b524233e97",
+    "data": "068c27f8cf2185c1100b6acf0940b686e4295bc2",
+    "migrationCount": 27,
+    "manifest": "2ace7e63b1ad382d8d7e41a21284083d97a4873d4d4a2899115937986a49d37c",
+    "plan": "65617bd4150a073e534fcb50eb4ce810d45a98cade468eb2255b80899b4e7913",
+    "worker": {
+      "version_id": "269f5f41-5cdb-428c-9110-248258ccf8dd",
+      "deployment_id": "e5a81509-16b9-49c0-ac2c-076c5d2302e8"
+    },
+    "assets": 174,
+    "encryptedAssets": 8,
+    "ownerAcceptance": {
+      "status": "OWNER_ACCEPTED",
+      "passed": 1,
+      "checks": 1,
+      "scope": "Owner explicitly confirmed PR313 functional acceptance in production and closed approved Phase 2 scope. No deferred commercial activation inferred."
+    }
+  },
+  "migrations": [
+    "20261130020000_stage5_reports.sql"
+  ],
+  "newEmptyTables": [],
+  "existingSchemaChanges": [],
+  "ruleActivation": "NOT_APPROVED_NO_PROFILE_SEEDED",
+  "reporting": {
+    "summarySha256": "811d6d1cb64a71c4cfcd6478b543d60b1e6bd7f6df97d262b34f775ec3e29266",
+    "referenceSha256": "133b23402ac465df31742c73fb11c631b453a400a3b5c658b6665b96a7edcb14",
+    "browserSha256": "b6c57d009e87dbd70120a9e31090a25303f93114ec900fba90c7f7961f573127",
+    "verificationSha256": "3d3bb69310a0c04e10066fec8ada356f44882dbcce3cdf0e24f31d1f45acfedb",
+    "scope": "READ_ONLY_EXISTING_TEAM_AND_PLATFORM_AUTHORITY"
+  }
+}

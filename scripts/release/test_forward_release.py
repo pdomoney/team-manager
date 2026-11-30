@@ -313,7 +313,7 @@ class PR313CatalogueReleaseTests(unittest.TestCase):
         with self.assertRaises(Stop):check_additive_reference(old,dict(target,**{'relation:extra':{}}),old,Canon,s)
     def test_exact_catalogue_sql_replay(self):
         from forward_release import stage4_sql_sequence
-        rows=[{'file':str(p.relative_to(ROOT)),'sha256':sha(p)} for p in sorted((ROOT/'supabase/migrations').glob('*.sql'))]
+        rows=[{'file':str(p.relative_to(ROOT)),'sha256':sha(p)} for p in sorted((ROOT/'supabase/migrations').glob('*.sql')) if p.name[:14]<='20261130010000']
         self.assertEqual(len(rows),27)
         s=json.loads((ROOT/'config/releases/pr313.json').read_text())
         p={'spec':s,'prior_migrations':rows[:26],'migrations':rows[26:]}
@@ -332,4 +332,24 @@ class PR313CatalogueReleaseTests(unittest.TestCase):
         self.assertEqual(catalogue_landing(rows,lambda u:replies.pop(0))['status'],'PASS')
         replies=[Reply(200,ORIGIN+'/',{},data),Reply(200,ORIGIN+'/legacy',{},data)]
         self.assertEqual(catalogue_landing(rows,lambda u:replies.pop(0))['status'],'HOLD')
+class PR314ReportingReleaseTests(unittest.TestCase):
+    def test_exact_reporting_authority(self):
+        s=json.loads((ROOT/'config/releases/pr314.json').read_text())
+        validate_spec(s)
+        for k in s['reporting']:
+            bad=copy.deepcopy(s);bad['reporting'][k]='changed'
+            with self.assertRaises(Stop):validate_spec(bad)
+        bad=copy.deepcopy(s);bad['newEmptyTables']=['unapproved']
+        with self.assertRaises(Stop):validate_spec(bad)
+    def test_exact_reporting_replay(self):
+        from forward_release import stage4_sql_sequence
+        rows=[{'file':str(p.relative_to(ROOT)),'sha256':sha(p)} for p in sorted((ROOT/'supabase/migrations').glob('*.sql'))]
+        self.assertEqual(len(rows),28)
+        s=json.loads((ROOT/'config/releases/pr314.json').read_text())
+        p={'spec':s,'prior_migrations':rows[:27],'migrations':rows[27:]}
+        sequence=stage4_sql_sequence(ROOT,p)
+        self.assertEqual(len(sequence),45)
+        self.assertEqual(sequence[-2:],[rows[-1]['file'],'supabase/tests/stage5_reports_disposable.sql'])
+        p['migrations'][0]['sha256']='0'*64
+        with self.assertRaises(Stop):stage4_sql_sequence(ROOT,p)
 if __name__=='__main__':unittest.main()

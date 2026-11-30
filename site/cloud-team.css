@@ -313,3 +313,17 @@
 .cloud-main .cloud-play-catalogue .cloud-native-thumbnail{max-width:none;background:#eef2ec}
 .cloud-main .cloud-play-catalogue.view-list .cloud-native-thumbnail{display:none}
 .cloud-main .cloud-play-catalogue.view-cards .cloud-native-thumbnail iframe{height:172px}
+
+/* Connected reporting: existing brand tokens and mobile overflow, no layout redesign. */
+.cloud-main[data-view=reports] .cloud-card{min-width:0;max-width:100%;overflow-wrap:anywhere}
+.cloud-main[data-view=reports] .rtable-wrap{max-width:100%;overflow:auto}
+.cloud-main[data-view=reports] .rtable{width:100%;border-collapse:collapse;font-size:.9rem}
+.cloud-main[data-view=reports] .rtable td,.cloud-main[data-view=reports] .rtable th{padding:8px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line)}
+.cloud-main[data-view=reports] .rtable [data-attendance=present]{background:#e2f0e4;color:#123d2b}
+.cloud-main[data-view=reports] .rtable [data-attendance=late]{background:#f7e8bb;color:#5b4607}
+.cloud-main[data-view=reports] .rtable [data-attendance=absent]{background:#f8dce0;color:#712831}
+.cloud-main[data-view=reports] .rtable [data-attendance=excused]{background:#dce5ee;color:#263e57}
+.cloud-main[data-view=reports] .bar-row{display:flex;gap:8px;align-items:center;margin:6px 0}
+.cloud-main[data-view=reports] .bar-name{min-width:6rem;max-width:35%;overflow-wrap:anywhere}
+.cloud-main[data-view=reports] .bar{flex:1;min-width:30px;background:#e6e9e6;height:10px;border-radius:5px;overflow:hidden}
+.cloud-main[data-view=reports] .bar i{display:block;background:var(--pitch);height:100%}
