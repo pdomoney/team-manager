@@ -111,6 +111,13 @@ jobs:
             esac
           done
 
+      - name: Verify curated catalogue lifecycle and denied access on disposable PostgreSQL
+        shell: bash
+        run: |
+          set -euo pipefail
+          psql -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261130010000_stage4_curated_templates.sql
+          psql -X -v ON_ERROR_STOP=1 -f supabase/tests/stage4_curated_templates_disposable.sql
+
   browser:
     # Playwright 1.55.0 needs its Ubuntu 24.04 browser dependencies.
     # Match the version-pinned WebKit job: prebuilt browsers/libraries avoid

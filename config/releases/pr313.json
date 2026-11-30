@@ -1,0 +1,44 @@
+{
+  "releaseId": "PR313",
+  "candidateBranch": "candidate/pr313-curated-template-catalogue",
+  "developmentBase": "fac96261fa1d26f4fef099e90ab6db147649d4c2",
+  "accepted": {
+    "source": "812129a9a71e29f09b822b4c97097d759dc04aa3",
+    "control": "fac96261fa1d26f4fef099e90ab6db147649d4c2",
+    "data": "068c27f8cf2185c1100b6acf0940b686e4295bc2",
+    "migrationCount": 26,
+    "manifest": "7e076f1d02747df5f3624f9361c2ac7eeaa9fe28246b5f17069021a9733b9634",
+    "plan": "6915ddc61b55f4240e5e330a32f9f2e8a71fe091bdf23c81ffaca704cd6e3b71",
+    "worker": {
+      "version_id": "e90933e1-d6d2-4c2d-ac20-c5581240fba3",
+      "deployment_id": "4033bca1-b27e-4985-b346-e7955803d25a"
+    },
+    "assets": 174,
+    "encryptedAssets": 8,
+    "ownerAcceptance": {
+      "status": "OWNER_ACCEPTED",
+      "passed": 5,
+      "checks": 5,
+      "scope": "Owner confirmed create, edit, watch, publish and Platform Owner imports in production; legacy landing correction separately included in PR313."
+    }
+  },
+  "migrations": [
+    "20261130010000_stage4_curated_templates.sql"
+  ],
+  "newEmptyTables": [
+    "curated_template_adoptions",
+    "curated_template_revisions",
+    "play_contributions"
+  ],
+  "existingSchemaChanges": [],
+  "ruleActivation": "NOT_APPROVED_NO_PROFILE_SEEDED",
+  "catalogue": {
+    "summarySha256": "4891edab8981dc014ce1abbbf565c2c4f6ae04f02555bc857f184548ab60690d",
+    "referenceSha256": "51c5cccdcaa7f0cc9341972e0b1ab36637821578b88942dd68629e9dab13e20d",
+    "browserSha256": "841f461e33e5fae6effefdd7c28bb5f88e18e2aed913ef77d46395f78f05cda1",
+    "verificationSha256": "5cbb59120c47f5969fc064e150372a6f2c2b331f0cd65921551a1d05e8d96c61",
+    "automaticCollection": "DISABLED",
+    "premiumPayload": "LOCKED",
+    "contributionConsent": "explicit-contribution-v1"
+  }
+}

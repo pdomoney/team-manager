@@ -190,7 +190,7 @@ class Stage4ArchivedCheckerTests(unittest.TestCase):
             with self.assertRaises(Stop):validate_control_contract(p,s)
 class Stage4ReferenceTests(unittest.TestCase):
     def plan(self):
-        rows=[{'file':str(p.relative_to(ROOT)),'sha256':sha(p)} for p in sorted((ROOT/'supabase/migrations').glob('*.sql'))]
+        rows=[{'file':str(p.relative_to(ROOT)),'sha256':sha(p)} for p in sorted((ROOT/'supabase/migrations').glob('*.sql')) if p.name[:14]<='20261127020000']
         self.assertEqual(len(rows),26)
         return {'prior_migrations':rows[:24],'migrations':rows[24:]}
     def test_sequence_and_checksums(self):
@@ -294,7 +294,42 @@ class PR311CorrectiveReleaseTests(unittest.TestCase):
         old={'relation:old':{'kind':'r'}}
         check_additive_reference(old,old,old,Canon,self.spec)
         with self.assertRaises(Stop):check_additive_reference(old,dict(old,**{'function:unexpected':{}}),old,Canon,self.spec)
-        rows=[{'file':str(p.relative_to(ROOT)),'sha256':sha(p)} for p in sorted((ROOT/'supabase/migrations').glob('*.sql'))]
+        rows=[{'file':str(p.relative_to(ROOT)),'sha256':sha(p)} for p in sorted((ROOT/'supabase/migrations').glob('*.sql')) if p.name[:14]<='20261127020000']
         self.assertEqual(len(rows),26)
         self.assertEqual(len(stage4_sql_sequence(ROOT,{'prior_migrations':rows,'migrations':[]})),41)
+class PR313CatalogueReleaseTests(unittest.TestCase):
+    def test_exact_accepted_baseline_and_additive_schema(self):
+        s=json.loads((ROOT/'config/releases/pr313.json').read_text())
+        validate_spec(s)
+        for key,value in [('migrations',[]),('newEmptyTables',['extra']),('existingSchemaChanges',['old'])]:
+            bad=copy.deepcopy(s);bad[key]=value
+            with self.assertRaises(Stop):validate_spec(bad)
+        for k in s['catalogue']:
+            bad=copy.deepcopy(s);bad['catalogue'][k]='changed'
+            with self.assertRaises(Stop):validate_spec(bad)
+        old={'relation:old':{'kind':'r'}}
+        target=dict(old,**{'relation:'+x:{'kind':'r'} for x in s['newEmptyTables']})
+        check_additive_reference(old,target,old,Canon,s)
+        with self.assertRaises(Stop):check_additive_reference(old,dict(target,**{'relation:extra':{}}),old,Canon,s)
+    def test_exact_catalogue_sql_replay(self):
+        from forward_release import stage4_sql_sequence
+        rows=[{'file':str(p.relative_to(ROOT)),'sha256':sha(p)} for p in sorted((ROOT/'supabase/migrations').glob('*.sql'))]
+        self.assertEqual(len(rows),27)
+        s=json.loads((ROOT/'config/releases/pr313.json').read_text())
+        p={'spec':s,'prior_migrations':rows[:26],'migrations':rows[26:]}
+        sequence=stage4_sql_sequence(ROOT,p)
+        self.assertEqual(len(sequence),43)
+        self.assertEqual(sequence[-2:],[rows[-1]['file'],'supabase/tests/stage4_curated_templates_disposable.sql'])
+        p['migrations'][0]['sha256']='0'*64
+        with self.assertRaises(Stop):stage4_sql_sequence(ROOT,p)
+    def test_landing_exact_legacy_and_modern_redirect(self):
+        from forward_release import catalogue_landing,ORIGIN
+        from asset_verification import Reply,digest
+        data=b'original legacy bytes'
+        rows=[{'path':'source/dist-stage3d3-existing/index.html','sha256':digest(data)}]
+        replies=[Reply(302,ORIGIN+'/',{'location':'/cloud-access','cache-control':'no-store'},b''),
+          Reply(200,ORIGIN+'/legacy',{},data)]
+        self.assertEqual(catalogue_landing(rows,lambda u:replies.pop(0))['status'],'PASS')
+        replies=[Reply(200,ORIGIN+'/',{},data),Reply(200,ORIGIN+'/legacy',{},data)]
+        self.assertEqual(catalogue_landing(rows,lambda u:replies.pop(0))['status'],'HOLD')
 if __name__=='__main__':unittest.main()
