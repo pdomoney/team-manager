@@ -81,7 +81,7 @@ with sync_playwright() as p:
         state['version']=2
         page.get_by_label('Display name').fill('Stale overwrite')
         page.get_by_role('button',name='Save my profile').click()
-        page.get_by_text('This record changed on another device.',exact=False).wait_for()
+        page.get_by_text('Another device changed this record. Refresh the page. Review the changes and try again.',exact=False).wait_for()
         checks.ok(state['displayName']=='Fictional Adult',
             f'[{width}] stale write denied with prior profile retained')
         state['displayName']='<script id="injected">unsafe</script>'

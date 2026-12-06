@@ -47,7 +47,8 @@ with sync_playwright() as p:
                   free.count()==1 and free.is_disabled(),
                   f'[{width}] run has explicit origin buttons and disabled field detach when unlinked')
         checks.ok('Run from' in pg.locator('#ped-properties').inner_text() and
-                  'independent field point' in pg.locator('#ped-properties').inner_text(),
+                  'Link the start to a player to make it follow them.' in pg.locator('#ped-properties').inner_text() and
+                  'Or leave the start at a fixed field point.' in pg.locator('#ped-properties').inner_text(),
                   f'[{width}] run start role and deliberate free field meaning are understandable')
         pg.locator('#ped-properties [data-act=ped-run-origin][data-player=RM]').click()
         attached=pg.evaluate("""() => {
