@@ -69,7 +69,7 @@ export function renderConnectedBranding({parent,ctx,value,ui,isCurrent,save,prev
  };
  if(!clubOnly){
  const team=card('Team colours',parent);
- info('Use the club’s colours or choose a separate palette for '+ctx.season+'. These colours apply to all authorised roles.',team);
+ info('Use the club colours or choose different colours for '+ctx.season+'. These colours apply to all authorised roles.',team);
  if(value.canEditTeam){
   let read;
   const f=form(team,async()=>{
@@ -84,7 +84,7 @@ export function renderConnectedBranding({parent,ctx,value,ui,isCurrent,save,prev
  const club=card('Club logo and colours',parent);
  const badge=h('span',{className:'crest big all',parent:club});
  setConnectedCrest(badge,value.logo,ctx.club.slice(0,2).toUpperCase());
- info('The club logo is shared with all its teams. Explicit team palettes take precedence.',club);
+ info('All teams use the club logo. Team colours override the club colours.',club);
  if(!value.canEditClub){
   info(value.locked?'Club branding is locked by Platform administration.':'Club branding requires a separate authorised branding delegation. The first-club founder can explicitly authorise it in Platform administration.',club);
   button('Back to team settings',()=>{restore();onBack();},actions(parent));return;
@@ -114,12 +114,12 @@ export function renderConnectedBranding({parent,ctx,value,ui,isCurrent,save,prev
   finally{loadingLogo=false;file.value='';}
  });
  button('Remove logo',()=>{if(!isCurrent()||loadingLogo)return;logo='';setConnectedCrest(badge,'',ctx.club.slice(0,2).toUpperCase());previewClub();},actions(cf));
- info('Upload only an authorised logo. The image is resized to a small raster badge; no external image URL or SVG is accepted.',cf);
+ info('Upload only a logo you have permission to use. The app makes a small image from it. Use PNG, JPEG or WebP. Image links and SVG files are not accepted.',cf);
  readClub=choice(cf,value.clubStyle,'Classic (no club colours)',previewClub);
  const reset=h('label',{className:'check cloud-checkbox-row',parent:cf});
  h('input',{attrs:{type:'checkbox',name:'resetOverrides',value:'yes'},parent:reset});
  h('span',{text:'Apply club colours to every team by resetting their individual overrides',parent:reset});
- info('Leave unticked to preserve existing team overrides. New teams inherit the club colours automatically.',cf);
+ info('Leave this box clear to keep existing team colours. New teams use the club colours.',cf);
  h('button',{className:'btn primary',text:'Save club branding',attrs:{type:'submit'},parent:cf});
  button('Back to team settings',()=>{restore();onBack();},actions(parent));
 }

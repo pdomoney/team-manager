@@ -1,0 +1,457 @@
+{
+  "baseline": "c313fc19d04b67b0e80900393047315f23a069d8",
+  "files": [
+    {
+      "path": "site/cloud-access.html",
+      "baselineBlob": "ce5c9cc1f3056ffe69bb0ed2886bf4e77b97759f",
+      "edits": [
+        [
+          "Already invited? Sign in using your approved account. Signing in does not give you access to a team until your role is verified.",
+          "Sign in with your approved account. You need an approved team role before you can access team records."
+        ],
+        [
+          "Enter the email of an existing invited account. If eligible, a one-time code will be emailed.",
+          "Enter the email address for your invited account. If eligible, you will receive a one-time code."
+        ],
+        [
+          "Use the code sent to your existing account. It expires and can only be used once.",
+          "Enter the code from your email. The code expires. You can use it only once."
+        ],
+        [
+          "Enter your sign-in email. If an account exists, the provider will send recovery instructions.",
+          "Enter your sign-in email address. If the account exists, you will receive password reset instructions."
+        ],
+        [
+          "For a verified invitation or password recovery link.",
+          "Use this form after you open a valid invitation or password reset link."
+        ],
+        [
+          "Already approved? Link another provider to this same account. This does not create a second person or change permissions.",
+          "Link another sign-in method to your approved account. This does not create another account or change permissions."
+        ]
+      ]
+    },
+    {
+      "path": "site/cloud-access.js",
+      "baselineBlob": "76dfd97ae3836b030aa397d01a4bbecfd582c281",
+      "edits": [
+        [
+          "These are your verified team and role grants. Choose one active working context in your workspace.",
+          "These are your approved teams and roles. Select a team to use its functions."
+        ],
+        [
+          "The read-only database endpoint has not been installed. Your identity is verified; team access is not yet available.",
+          "Your identity is verified. Team access is not available yet. Contact your administrator."
+        ],
+        [
+          "Unable to request a code. Check the account address or try again later.",
+          "Could not request a code. Check your email address. Try again later if the address is correct."
+        ],
+        [
+          "That code could not be verified. Check the code or request a new one.",
+          "Could not verify the code. Check the code or request a new one."
+        ],
+        [
+          "Secure sign-in expired or could not be verified. Start again on this device.",
+          "Sign-in expired or could not be verified. Sign in again on this device."
+        ]
+      ]
+    },
+    {
+      "path": "site/cloud-registration.html",
+      "baselineBlob": "9eb75be4bfc1e8b0aba4181091ae8d7fa0415f56",
+      "edits": [
+        [
+          "Before using your approved team account, review the current terms and privacy notice. Signing in does not itself grant you a team role.",
+          "Review the current terms and privacy notice before you use your team account. Signing in does not give you a team role."
+        ],
+        [
+          "Registration is not available until approved documents and independent identity checks are in place.",
+          "Registration is not available yet. Approved documents and an independent identity check are required."
+        ],
+        [
+          "These are the current approved documents for your account:",
+          "Read the current approved documents:"
+        ]
+      ]
+    },
+    {
+      "path": "site/cloud-registration.js",
+      "baselineBlob": "d86ac9405325ac976cfa2ce0a160e9f49ce83cdf",
+      "edits": [
+        [
+          "You have acknowledged the current policy. Team access is still role-scoped.",
+          "You have acknowledged the current policy. You can access only the teams and functions approved for your role."
+        ],
+        [
+          "Review each document before acknowledging it.",
+          "Read each document before you select its checkbox."
+        ],
+        [
+          "Both required acknowledgements must be selected.",
+          "Select both required checkboxes."
+        ],
+        [
+          "Your acknowledgement was recorded. You can return to team access.",
+          "Your acknowledgement was recorded. Select Continue to team access."
+        ],
+        [
+          "The acknowledgement could not be saved. Nothing has been accepted. Please try again.",
+          "Could not save your acknowledgement. Nothing has been accepted. Try again."
+        ]
+      ]
+    },
+    {
+      "path": "site/cloud-owner.html",
+      "baselineBlob": "d2c8b8c7431808662dd8a82b8fd96c15f2aa59e8",
+      "edits": [
+        [
+          "Stage 3D.4 · Restricted administration",
+          "Platform Owner · Restricted administration"
+        ],
+        [
+          "Set up the real team's identity only.\n            No player list, official registration or season is inferred.",
+          "Set up the team's identity. This does not create a player list or official registration. Enter the verified season."
+        ],
+        [
+          "Activate one Coach grant for the first team\n            under your authorised initial-owner bootstrap. No other user\n            can use this exception.",
+          "Assign yourself the first team's Coach role. Only the approved first Platform Owner can use this exception."
+        ],
+        [
+          "Invite an adult to this exact team.\n            New users still need verified identity, approved registration\n            and a separate activation of their team role.",
+          "Invite an adult to this team. Each person needs an identity check and approved registration. Activate their team role separately."
+        ],
+        [
+          "A one-time, audit-recorded database administration step establishes the\n        first Owner. Signing in or controlling an email does not itself\n        create an administrator.",
+          "A recorded, one-time administration step establishes the first Platform Owner. Signing in or controlling an email address does not make you an administrator."
+        ],
+        [
+          "Your first Coach grant is limited to this team. Normal team invitations\n        cannot self-approve, and no Owner grant automatically exposes rosters\n        or other private team records.",
+          "Your first Coach role applies only to this team. Users cannot approve their own invitations. The Platform Owner role does not automatically give access to private team records."
+        ]
+      ]
+    },
+    {
+      "path": "site/cloud-owner.js",
+      "baselineBlob": "ef0106f142dc942d016f70e19a611368d8605712",
+      "edits": [
+        [
+          "Approve this adult-only invitation for the selected first team?",
+          "Approve this invitation for an adult to join the selected first team?"
+        ]
+      ]
+    },
+    {
+      "path": "site/cloud-branding-editor.js",
+      "baselineBlob": "9a32b00e370021fd143c6cf2d147bfb7cde619d1",
+      "edits": [
+        [
+          "Use the club’s colours or choose a separate palette for ",
+          "Use the club colours or choose different colours for "
+        ],
+        [
+          "The club logo is shared with all its teams. Explicit team palettes take precedence.",
+          "All teams use the club logo. Team colours override the club colours."
+        ],
+        [
+          "Upload only an authorised logo. The image is resized to a small raster badge; no external image URL or SVG is accepted.",
+          "Upload only a logo you have permission to use. The app makes a small image from it. Use PNG, JPEG or WebP. Image links and SVG files are not accepted."
+        ],
+        [
+          "Leave unticked to preserve existing team overrides. New teams inherit the club colours automatically.",
+          "Leave this box clear to keep existing team colours. New teams use the club colours."
+        ]
+      ]
+    },
+    {
+      "path": "site/cloud-e5-host.js",
+      "baselineBlob": "a1271c0283c6a2b24608a441ce9f6abf47a575f8",
+      "edits": [
+        [
+          "The play workspace could not start. Return to plays and try again. No changes were saved.",
+          "Could not open the play workspace. No changes were saved. Return to Plays and try again."
+        ]
+      ]
+    },
+    {
+      "path": "site/cloud-management-experience.js",
+      "baselineBlob": "d313df010b35424a639bff8e9f26ebdc68830bdf",
+      "edits": [
+        [
+          "An approved Team Manager now handles these shared team settings. You can still view the current values.",
+          "The approved Team Manager controls these settings. You can view them."
+        ],
+        [
+          "Team name and club association come from the verified organisation record. This display label does not change a team grant.",
+          "The verified club and team records set the team identity. A change to the display name does not change team permissions."
+        ],
+        [
+          "Display density is personal to this device, not shared with other team accounts.",
+          "These display settings apply only to this device."
+        ],
+        [
+          "Jerseys are assigned to an existing active player for this team and season. Issuing a jersey does not verify sporting eligibility.",
+          "Issue jerseys to active players in this team and season. A jersey does not confirm a player’s eligibility to play."
+        ],
+        [
+          "Some jersey issues cannot be linked to a team person record. Inventory is incomplete; reconcile these records before relying on the totals.",
+          "Some jersey issues do not have a matching player record. The inventory is incomplete. Check these records before you use the totals."
+        ],
+        [
+          "Jersey allocation is currently handled by the approved Team Manager.",
+          "The approved Team Manager issues and returns jerseys."
+        ],
+        [
+          "Record this team’s entry and local fixtures. Official competition draws and eligibility must be confirmed by the competition authority.",
+          "Record this team’s competition entry and fixtures. Confirm official draws and player eligibility with the organiser."
+        ],
+        [
+          "A verified Team Manager is currently responsible for team competition entries.",
+          "The verified Team Manager records competition entries."
+        ],
+        [
+          "Changes apply to this team’s local competition record only. Existing fixtures remain linked.",
+          "These changes apply only to this team’s competition record. The existing fixtures stay linked."
+        ],
+        [
+          "Separate schedule records, not additional competition entries. Confirm official fixtures with the organiser.",
+          "These are schedule records, not competition entries. Confirm official fixtures with the organiser."
+        ],
+        [
+          "Prepared from the current published match squad. Review before sharing; a changed or withdrawn squad blocks preparation.",
+          "This message uses the current published match squad. Review the message before you share it. A changed or withdrawn squad blocks message preparation."
+        ],
+        [
+          "Review the message, choose your team group in WhatsApp and confirm manually whether it was sent.",
+          "Review the message. Select your team group in WhatsApp. Confirm whether you sent the message."
+        ],
+        [
+          "WhatsApp and sharing are manual. Only your confirmation changes the status.",
+          "Send the message yourself using WhatsApp or Share. Confirm when you have sent it. Only your confirmation changes the status."
+        ],
+        [
+          "Names appear only after verified account-person linking. This is not a club registrar or eligibility certificate.",
+          "Names appear only after identity checks link the person to an account. This list does not confirm club registration or eligibility."
+        ]
+      ]
+    },
+    {
+      "path": "site/cloud-matchday-record.js",
+      "baselineBlob": "a11b4f3b1500947e6d87020820b8aa5d6c0e573f",
+      "edits": [
+        [
+          "Publish a current match squad within the verified competition limits first.",
+          "Publish a current match squad that meets the verified competition limits."
+        ],
+        [
+          "Use independently verified competition scoring categories. This does not certify player eligibility.",
+          "Use the scoring categories from the independently verified competition rules. This does not confirm player eligibility."
+        ],
+        [
+          "Confirm the category for every selected participant.",
+          "Confirm the category for each selected player."
+        ],
+        [
+          "Confirm the competition scoring categories and approve this starting lineup for verified Players?",
+          "Confirm the competition scoring categories. Approve this starting lineup for verified Players?"
+        ],
+        [
+          "Confirm this result has been checked against the referee or organiser result. Publish separately.",
+          "Confirm that you checked this result against the referee or organiser result. Publish the result separately."
+        ],
+        [
+          "Latest 40 events. Earlier events remain in the private append-only record.",
+          "The latest 40 events appear here. Earlier events stay in the private record and cannot be overwritten."
+        ]
+      ]
+    },
+    {
+      "path": "site/cloud-team.js",
+      "baselineBlob": "cd992b5c5f52f2a4133ba7b4c9b46f76dfa7c57e",
+      "edits": [
+        [
+          "Select a team chip to open only the functions approved for that team.",
+          "Select a team to view the functions you can use."
+        ],
+        [
+          "Your platform administration is separate from your team permissions.",
+          "Your Platform Owner role does not give you access to private team records."
+        ],
+        [
+          "This record changed on another device. Refresh to review the latest version before trying again.",
+          "Another device changed this record. Refresh the page. Review the changes and try again."
+        ],
+        [
+          "Your current role or team is not authorised for this action.",
+          "You do not have permission to do this for the selected team."
+        ],
+        [
+          "The shared team service is unavailable. Your changes have not been queued or saved.",
+          "The team service is unavailable. The app did not save or queue your changes."
+        ],
+        [
+          "No records for this selected team.",
+          "No records for this team."
+        ],
+        [
+          "A separate, revocable branding-only delegation. It does not grant membership, roster or general Club Administrator access.",
+          "This permission is for branding only. The Platform Owner can remove it. It does not give access to membership, squad records or other Club Administrator functions."
+        ],
+        [
+          "Operational counts and catalogue statistics. Private team records require a separate team grant.",
+          "View platform totals and catalogue statistics. You need a separate team role to access private team records."
+        ],
+        [
+          "Invite a Manager, Coach, Assistant Coach, adult Player or Volunteer to the existing team. Invitation is not an active team role.",
+          "Invite an adult Manager, Coach, Assistant Coach, Player or Volunteer to this team. Activate their team role separately."
+        ],
+        [
+          "Coach and Manager record attendance for active team players only. This does not certify registration or eligibility.",
+          "The Coach and Manager can record attendance for active players only. Attendance does not confirm registration or eligibility."
+        ],
+        [
+          "Manager, or Coach while no verified Manager is appointed, can record reported replies with their stated source. Players can still update their own response.",
+          "The Manager can record replies from other sources. If no verified Manager is appointed, the Coach can do this. Record the source of each reply. Players can still update their own replies."
+        ],
+        [
+          "Assignments identify the exact published play and session revision. Changed fixtures or plays must be reviewed again.",
+          "Each assignment uses a specific version of the published play and session. Review the assignment again if either changes."
+        ],
+        [
+          "Session, play or assignment changed. Reopen to review the latest revision.",
+          "The session, play or assignment changed. Open the assignment again to review the latest version."
+        ],
+        [
+          "This assignment or published revision has changed or is unavailable. Reopen assigned plays to review the current selection.",
+          "The assignment or published play has changed or is unavailable. Open Assigned plays again to review the current selection."
+        ],
+        [
+          "Persistent lineup, scoring, interchange, clock and results are unavailable until the exact competition rules are verified and approved.",
+          "Lineup, scoring, interchange, match clock and result recording are not available yet. The rules for this competition need verification and approval."
+        ],
+        [
+          "Venue presence only. Records apply to this fixture version, not registration or sporting eligibility.",
+          "Record arrival at this venue only. The record applies to this version of the fixture. It does not confirm registration or player eligibility."
+        ],
+        [
+          "Selected participants only. This is not an on-field lineup, eligibility decision or approved scoring format.",
+          "This list shows the selected squad only. It does not confirm the starting lineup, eligibility or scoring rules."
+        ],
+        [
+          "Select the named participants. Review declined, unsure and unanswered availability before saving. Saving a draft removes the previous publication.",
+          "Select the players. Review replies marked No or Maybe, and missing replies. Saving a draft removes the previous publication."
+        ],
+        [
+          "A valid independently approved volunteer grant and verified person link are required.",
+          "The volunteer needs an independently approved role and a verified identity link."
+        ],
+        [
+          "Private player records, contact details and volunteer assignments are not available to Players. Verified team display names appear below.",
+          "Players cannot view private player records, contact details or volunteer assignments. Verified player names appear below."
+        ],
+        [
+          "Coach covers team administration until a verified Team Manager is appointed. Current permission is rechecked before each action.",
+          "The Coach manages team administration until a verified Team Manager is appointed. The app checks permission before each action."
+        ],
+        [
+          "Assignments do not grant software access or prove sporting accreditation. Certified roles require a separate verified process.",
+          "Duty assignments do not give app access or confirm accreditation. Certified roles need a separate verification process."
+        ],
+        [
+          "This team exceeds the safe reporting capacity. No partial results are shown.",
+          "This team has too many records to make a complete report. No partial results are shown."
+        ],
+        [
+          "Report evidence did not reconcile. No partial results are shown.",
+          "The report data did not pass its checks. No partial results are shown."
+        ],
+        [
+          "Attendance comparison bars use recorded marks only. See the heatmap below for individual session states.",
+          "The bars use recorded attendance only. See the heatmap for each session."
+        ],
+        [
+          "Loading authorised reporting evidence…",
+          "Loading report data for your approved role…"
+        ],
+        [
+          "Platform operational totals only. Small counts are suppressed. Team player records, attendance and match results are not included.",
+          "These are platform totals only. Counts of 1 to 4 are hidden. This report does not include private player records, attendance or match results."
+        ],
+        [
+          "Not recorded is not zero. Current roster, jersey inventory and published library are whole-team snapshots.",
+          "Not recorded is not zero. Squad, jersey inventory and published play totals show the current team, not the selected period."
+        ],
+        [
+          "Compare the current team with a separately authorised team-season. A matching club or team name is not evidence of shared identity.",
+          "Compare this team with a team from another season that you can access. A matching name does not mean the teams are the same."
+        ],
+        [
+          "Original Oztag starter collection. Copy an individual play to a team draft; the original and existing team plays are not overwritten.",
+          "Copy one play from the original Oztag collection to your team drafts. This does not change the original or existing team plays."
+        ],
+        [
+          "Coach drafts are never shown to Players. Assistant Coaches may save drafts; only the Head Coach can publish.",
+          "Players cannot see Coach drafts. Assistant Coaches can save drafts. Only the Head Coach can publish."
+        ],
+        [
+          "Import an E5 play JSON object or select one play from an original Team Manager library export. Geometry, phases and authored timing are preserved. No encrypted backup or personal information.",
+          "Import a play JSON file or select one play from a Team Manager library export. The app keeps the drawing, phases and timing. Do not import encrypted backups or personal information."
+        ],
+        [
+          "This edits coaching text only. All E5 diagram geometry, paths, phases and timeline fields remain unchanged.",
+          "Edit coaching text only. This does not change the diagram, paths, phases or timeline."
+        ],
+        [
+          "Your verified sign-in email determines which invitations belong to you. Claiming does not grant access.",
+          "Your verified sign-in email identifies your invitations. Claiming an invitation does not give you team access."
+        ],
+        [
+          "All team permissions come from your independently approved server grants. Choosing another team never combines access.",
+          "You can use only the team functions approved for your role. Selecting another team does not combine permissions."
+        ]
+      ]
+    },
+    {
+      "path": "site/app.js",
+      "baselineBlob": "ec24d1f9af2c6337322d4e54354ba1a7098a59aa",
+      "edits": [
+        [
+          "Playback timing is estimated from drawn paths, not authored ball possession or catch events. This preview never publishes or saves.",
+          "This preview estimates timing from the drawn paths. It does not use authored possession or catch events. It does not save or publish the play."
+        ],
+        [
+          "Create actions in the order players should learn them. Link each instruction to a movement and position in the diagram. Your existing drawing and written steps stay unchanged.",
+          "Create actions in the order players should learn them. Link each instruction to a movement and position in the diagram. This does not change the drawing or written steps."
+        ],
+        [
+          "Select the player who catches the pass. Add receiver run creates an editable short run from that player; it does not set catch timing or possession.",
+          "Select the receiver. Select Add receiver run to create a short editable run from that player. This does not set catch timing or possession."
+        ],
+        [
+          "Attach the start to a diagram player so it follows them, or leave it at an independent field point. Changing the start keeps the end and bends. This does not claim possession or run timing.",
+          "Link the start to a player to make it follow them. Or leave the start at a fixed field point. Changing the start keeps the end and bends. This does not set possession or timing."
+        ],
+        [
+          "The run can finish at a diagram actor's position or at a fixed field point. This shows where the line ends, not a catch, collision or timed event.",
+          "End the run at a diagram actor’s position or at a fixed field point. This shows the end of the line, not a catch, collision or timed event."
+        ],
+        [
+          "Drag the round handles to move the start, the end or a bend. Drag a small + to add a bend. Drag the line itself to move all of it.",
+          "Drag a round handle to move the start, end or bend. Drag a small + to add a bend. Drag the line to move it."
+        ],
+        [
+          "Tap another label to put that player here (if someone else had it, they swap). The lines and words stay on this spot, and the play's words change to match.",
+          "Select a label to put that player here. If another player has that label, they swap. The lines stay in place. The words change to match the players."
+        ],
+        [
+          "Tap the field to add words there, or tap a player or defender to put words beside them.",
+          "Select a point on the field to add words there. Select a player or defender to add words beside them."
+        ],
+        [
+          "Switch to Advanced diagram to add or change runs, passes and player positions. Then return here to link the teaching actions.",
+          "Open Advanced diagram to add or change runs, passes and player positions. Return here to link the teaching actions."
+        ]
+      ]
+    }
+  ]
+}

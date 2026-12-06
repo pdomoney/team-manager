@@ -20,7 +20,7 @@
   </div></header>
   <main class="access-layout">
     <section class="access-panel" aria-labelledby="owner-title">
-      <p class="access-eyebrow">Stage 3D.4 · Restricted administration</p>
+      <p class="access-eyebrow">Platform Owner · Restricted administration</p>
       <h2 id="owner-title">Set up your first team</h2>
       <p class="access-intro">Only a verified Platform Owner can use this page.
         Your Owner and Coach roles are separate. Team data stays protected until
@@ -30,8 +30,7 @@
         <div id="owner-team-summary" class="owner-summary"></div>
         <form id="owner-create-team" class="owner-form" hidden>
           <h3>First team</h3>
-          <p class="access-intro">Set up the real team's identity only.
-            No player list, official registration or season is inferred.</p>
+          <p class="access-intro">Set up the team's identity. This does not create a player list or official registration. Enter the verified season.</p>
           <label for="owner-club">Club</label>
           <input id="owner-club" name="clubRef" value="St George Oztag" required maxlength="100">
           <label for="owner-team-id">Team identifier</label>
@@ -48,9 +47,7 @@
         </form>
         <div id="owner-coach-panel" hidden>
           <h3>Your Coach role</h3>
-          <p class="access-intro">Activate one Coach grant for the first team
-            under your authorised initial-owner bootstrap. No other user
-            can use this exception.</p>
+          <p class="access-intro">Assign yourself the first team's Coach role. Only the approved first Platform Owner can use this exception.</p>
           <button id="owner-coach-action" class="access-primary" type="button">Assign my first-team Coach role</button>
         </div>
         <div id="owner-policy-pending" class="owner-summary" hidden>
@@ -62,9 +59,7 @@
         </div>
         <div id="owner-invitations" hidden>
           <h3>Approve team invitations</h3>
-          <p class="access-intro">Invite an adult to this exact team.
-            New users still need verified identity, approved registration
-            and a separate activation of their team role.</p>
+          <p class="access-intro">Invite an adult to this team. Each person needs an identity check and approved registration. Activate their team role separately.</p>
           <form id="owner-invite-form" class="owner-form">
             <label for="owner-invite-email">Adult recipient email</label>
             <input type="email" name="email" id="owner-invite-email" required maxlength="254">
@@ -88,12 +83,8 @@
     </section>
     <aside class="access-side">
       <h3>Initial owner authorisation</h3>
-      <p>A one-time, audit-recorded database administration step establishes the
-        first Owner. Signing in or controlling an email does not itself
-        create an administrator.</p>
-      <p>Your first Coach grant is limited to this team. Normal team invitations
-        cannot self-approve, and no Owner grant automatically exposes rosters
-        or other private team records.</p>
+      <p>A recorded, one-time administration step establishes the first Platform Owner. Signing in or controlling an email address does not make you an administrator.</p>
+      <p>Your first Coach role applies only to this team. Users cannot approve their own invitations. The Platform Owner role does not automatically give access to private team records.</p>
       <p>Junior, guardian, safeguarding and sporting eligibility workflows
         remain outside this adult-only first-team setup.</p>
     </aside>

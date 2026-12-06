@@ -417,7 +417,7 @@ with sync_playwright() as p:
     # Simulate revocation after the assignment list has already been shown.
     assignment_mock=None
     assigned.get_by_role('button',name='Watch and Learn',exact=True).click()
-    assigned.get_by_text('This assignment or published revision has changed or is unavailable.',exact=False).wait_for()
+    assigned.get_by_text('The assignment or published play has changed or is unavailable.',exact=False).wait_for()
     checks.ok(assigned.locator('dialog.cloud-e5-dialog').count()==0,
         'A withdrawn assignment cannot open a stale published play')
     checks.ok(all(not(r=='player' and a in ('play.draft.read','play.draft.edit','play.publish'))

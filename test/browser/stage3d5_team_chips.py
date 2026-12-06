@@ -796,7 +796,7 @@ try:
    page.locator('.cloud-list-item').filter(has_text='Example friendly').get_by_role('button',name='Match Day',exact=True).click()
    page.get_by_role('heading',name='Match readiness').wait_for()
    page.get_by_role('heading',name='Competition rules').wait_for()
-   checks.ok(page.get_by_text('Persistent lineup, scoring, interchange, clock and results are unavailable',exact=False).count()==1 and
+   checks.ok(page.get_by_text('Lineup, scoring, interchange, match clock and result recording are not available yet. The rules for this competition need verification and approval.',exact=False).count()==1 and
      page.get_by_role('heading',name='Venue arrivals').count()==1 and
      page.get_by_role('button',name='Copy rules confirmation checklist').count()==1,
      f'[{width}] Match Day reuses actual squad preparation and exposes the unapproved rule gate')

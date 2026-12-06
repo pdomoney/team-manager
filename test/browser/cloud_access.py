@@ -89,7 +89,7 @@ with sync_playwright() as p:
                   f'[{width}] user identity and scoped team RPC actually called')
         state['rpc_status'] = 404
         page.reload()
-        page.get_by_text('The read-only database endpoint has not been installed.', exact=False).wait_for()
+        page.get_by_text('Your identity is verified. Team access is not available yet. Contact your administrator.', exact=False).wait_for()
         checks.ok(page.locator('#cloud-teams li').count() == 0,
                   f'[{width}] missing RPC cannot imply an authorised team')
         checks.ok(page.locator('#cloud-workspace-link').is_hidden(),

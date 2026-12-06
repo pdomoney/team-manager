@@ -110,7 +110,7 @@ buildExistingWorkerCandidate({root:process.cwd(),legacyDir:legacy,output,env:{
                 # out of the management shell.
                 context.route('**/app.js*',lambda route:route.abort())
                 page.evaluate("()=>qa.open('edit',null)")
-                page.get_by_text('The play workspace could not start.',exact=False).wait_for(timeout=20000)
+                page.get_by_text('Could not open the play workspace. No changes were saved.',exact=False).wait_for(timeout=20000)
                 page.get_by_role('button',name='Back to plays',exact=True).click()
                 page.locator('dialog.cloud-e5-dialog').wait_for(state='detached')
                 checks.ok(page.evaluate("()=>document.body.style.overflow")== '', 'Failed startup allows return without refresh')

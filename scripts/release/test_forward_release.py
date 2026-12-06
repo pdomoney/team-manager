@@ -352,4 +352,28 @@ class PR314ReportingReleaseTests(unittest.TestCase):
         self.assertEqual(sequence[-2:],[rows[-1]['file'],'supabase/tests/stage5_reports_disposable.sql'])
         p['migrations'][0]['sha256']='0'*64
         with self.assertRaises(Stop):stage4_sql_sequence(ROOT,p)
+class PR315LanguageReleaseTests(unittest.TestCase):
+    def test_exact_language_authority_and_unchanged_schema(self):
+        s=json.loads((ROOT/'config/releases/pr315.json').read_text())
+        validate_spec(s)
+        for k in s['language']:
+            bad=copy.deepcopy(s);bad['language'][k]='changed'
+            with self.assertRaises(Stop):validate_spec(bad)
+        for key,value in [('migrations',['20261206010000_unapproved.sql']),('newEmptyTables',['extra']),('existingSchemaChanges',['old'])]:
+            bad=copy.deepcopy(s);bad[key]=value
+            with self.assertRaises(Stop):validate_spec(bad)
+        old={'relation:old':{'kind':'r'}}
+        check_additive_reference(old,old,old,Canon,s)
+        with self.assertRaises(Stop):check_additive_reference(old,dict(old,**{'function:public.extra()':{}}),old,Canon,s)
+    def test_replay_all_28_unchanged_migrations(self):
+        from forward_release import stage4_sql_sequence
+        rows=[{'file':str(p.relative_to(ROOT)),'sha256':sha(p)} for p in sorted((ROOT/'supabase/migrations').glob('*.sql')) if p.name[:14]<='20261130020000']
+        s=json.loads((ROOT/'config/releases/pr315.json').read_text())
+        self.assertEqual(len(rows),28)
+        p={'spec':s,'prior_migrations':rows,'migrations':[]}
+        sequence=stage4_sql_sequence(ROOT,p)
+        self.assertEqual(len(sequence),45)
+        self.assertEqual(sequence[-2:],[rows[-1]['file'],'supabase/tests/stage5_reports_disposable.sql'])
+        p['prior_migrations'][-1]['sha256']='0'*64
+        with self.assertRaises(Stop):stage4_sql_sequence(ROOT,p)
 if __name__=='__main__':unittest.main()

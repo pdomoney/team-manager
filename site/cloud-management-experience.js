@@ -88,7 +88,7 @@ export function createCloudManagementExperience({
       button('All settings',()=>void open('Settings'),actions());
       const c=card(name);
       if(!canAdmin&&key!=='season'&&key!=='layout')
-        info('An approved Team Manager now handles these shared team settings. You can still view the current values.',c);
+        info('The approved Team Manager controls these settings. You can view them.',c);
       const saveForm=callback=>{
         if(!canAdmin)return null;
         return form(c,d=>savePart(callback(d)));
@@ -96,7 +96,7 @@ export function createCloudManagementExperience({
       const submit=f=>h('button',{className:'cloud-btn primary',text:'Save '+name.toLowerCase(),
         attrs:{type:'submit'},parent:f});
       if(key==='team'){
-        info('Team name and club association come from the verified organisation record. This display label does not change a team grant.',c);
+        info('The verified club and team records set the team identity. A change to the display name does not change team permissions.',c);
         if(canAdmin){
           const f=saveForm(d=>({teamLabel:text(d.get('teamLabel')).trim()}));
           field(f,'Team display name','teamLabel',{value:values.teamLabel,required:false,max:100});
@@ -136,7 +136,7 @@ export function createCloudManagementExperience({
         }else info(values.jerseyLoan?'Jerseys are lent and returned.':'Jerseys are given to players to keep.',c);
         button('Jersey issue and return history',()=>void open('Jerseys'),actions(c));
       }else if(key==='layout'){
-        info('Display density is personal to this device, not shared with other team accounts.',c);
+        info('These display settings apply only to this device.',c);
         const a=actions(c);
         for(const [value,label] of [['comfortable','Comfortable'],['compact','Compact']]){
           const b=button(label,()=>{
@@ -172,7 +172,7 @@ export function createCloudManagementExperience({
       query(ctx,'team.members'),query(ctx,'jerseys.read')]);
     loading.remove();
     const c=card('Jersey numbers and issue history');
-    info('Jerseys are assigned to an existing active player for this team and season. Issuing a jersey does not verify sporting eligibility.',c);
+    info('Issue jerseys to active players in this team and season. A jersey does not confirm a player’s eligibility to play.',c);
     // Reuse the ORIGINAL Team Manager model for season and outstanding
     // inventory, rather than rebuilding counts in the connected interface.
     const projection={context:{...ctx,teamName:getTeamLabel(ctx)},members,
@@ -181,7 +181,7 @@ export function createCloudManagementExperience({
     const inventory=originalJerseyInventoryFromCloud(projection);
     const totals=card('Jersey inventory');
     if(!inventory.complete){
-      info('Some jersey issues cannot be linked to a team person record. Inventory is incomplete; reconcile these records before relying on the totals.',totals);
+      info('Some jersey issues do not have a matching player record. The inventory is incomplete. Check these records before you use the totals.',totals);
       info(inventory.omissions.length+' outstanding record(s) need identity review.',totals);
     }else{
       info('Season '+ctx.season+': '+original.out+' issued and outstanding, '+
@@ -199,7 +199,7 @@ export function createCloudManagementExperience({
       h('button',{className:'cloud-btn primary',text:'Issue jersey',
         attrs:{type:'submit'},parent:f});
     }else if(!active.length)info('No active players yet. Add and approve a player in Team before issuing jerseys.',c);
-    else info('Jersey allocation is currently handled by the approved Team Manager.',c);
+    else info('The approved Team Manager issues and returns jerseys.',c);
     const history=card('Current and historical issues');
     if(!issued.length)info('No jerseys issued yet.',history);
     for(const item of issued){
@@ -221,7 +221,7 @@ export function createCloudManagementExperience({
     const matchDates=teamRecordedMatchesFromSchedule({context:ctx,sessions:schedule});
     loading.remove();
     const c=card('Create a league, tournament or carnival');
-    info('Record this team’s entry and local fixtures. Official competition draws and eligibility must be confirmed by the competition authority.',c);
+    info('Record this team’s competition entry and fixtures. Confirm official draws and player eligibility with the organiser.',c);
     if(canAdmin){
     const f=form(c,async d=>use(ctx,'competitions.create',{
       name:text(d.get('name')).trim(),format:text(d.get('format')),
@@ -240,7 +240,7 @@ export function createCloudManagementExperience({
     field(f,'Ends','endsOn',{type:'date',required:false});
     h('button',{className:'cloud-btn primary',text:'Create competition',
       attrs:{type:'submit'},parent:f});
-    }else info('A verified Team Manager is currently responsible for team competition entries.',c);
+    }else info('The verified Team Manager records competition entries.',c);
     const list=card('Team entries and competitions');
     info('The original Team Manager season-entry model confirms '+entries.length+
       ' entered or withdrawn competition record(s) for this team. Planned competitions do not imply an official team entry.',list);
@@ -295,7 +295,7 @@ export function createCloudManagementExperience({
       field(f,'Venue','venue',{value:entry.venue||'',required:false,max:120});
       field(f,'Starts','beginsOn',{value:entry.beginsOn||'',type:'date',required:false});
       field(f,'Ends','endsOn',{value:entry.endsOn||'',type:'date',required:false});
-      info('Changes apply to this team’s local competition record only. Existing fixtures remain linked.',edit);
+      info('These changes apply only to this team’s competition record. The existing fixtures stay linked.',edit);
       selectField(f,'Participation','status',[
         ['planned','Planning'],['entered','Entered'],
         ['withdrawn','Withdrawn'],['completed','Completed']
@@ -318,7 +318,7 @@ export function createCloudManagementExperience({
       }
     }
     const matches=card('Team schedule match dates');
-    info('Separate schedule records, not additional competition entries. Confirm official fixtures with the organiser.',matches);
+    info('These are schedule records, not competition entries. Confirm official fixtures with the organiser.',matches);
     if(!matchDates.length)info('No match dates are recorded for this team yet.',matches);
     for(const match of matchDates){
       const row=h('div',{className:'cloud-list-item',parent:matches});
@@ -555,7 +555,7 @@ export function createCloudManagementExperience({
     populate();
     if(seed){
       area.value=seed.body;
-      info('Prepared from the current published match squad. Review before sharing; a changed or withdrawn squad blocks preparation.',f);
+      info('This message uses the current published match squad. Review the message before you share it. A changed or withdrawn squad blocks message preparation.',f);
     }
     reuseMessage=body=>{
       if(!ensure(ctx))return;
@@ -575,7 +575,7 @@ export function createCloudManagementExperience({
       b.innerHTML=teamIconSvg(icon,18);h('span',{text:label,parent:b});
     }
     h('button',{className:'btn sm',text:'Prepare and log message',attrs:{type:'submit',name:'delivery',value:'prepare'},parent:f});
-    info('Review the message, choose your team group in WhatsApp and confirm manually whether it was sent.',f);
+    info('Review the message. Select your team group in WhatsApp. Confirm whether you sent the message.',f);
     }else info('The appointed Team Manager handles new team messages. You can review the logged messages.',c);
     const noticeLink=h('button',{className:'pick link-card',attrs:{type:'button'},parent:right});
     noticeLink.addEventListener('click',onNotices);
@@ -615,7 +615,7 @@ export function createCloudManagementExperience({
       h('p',{className:'preview',text:item.body,parent:row});
       const needsReview=connectedMessageNeedsReview(item.body,ctx.teamId);
       if(needsReview)info('Review this historical message: incomplete or fictional template. It cannot be reused unchanged.',row);
-      info('WhatsApp and sharing are manual. Only your confirmation changes the status.',row);
+      info('Send the message yourself using WhatsApp or Share. Confirm when you have sent it. Only your confirmation changes the status.',row);
       if(reuseMessage&&!seed)button(filter==='archived'?'Use archived text':'Use again',()=>reuseMessage(item.body),actions(row));
       if(item.canRemove===true){
         const label=h('label',{className:'check cloud-checkbox-row',parent:row});
@@ -676,7 +676,7 @@ export function createCloudManagementExperience({
   async function people(ctx,loading){
     const members=await query(ctx,'team.members');loading.remove();
     const c=card('Verified team people and squad');
-    info('Names appear only after verified account-person linking. This is not a club registrar or eligibility certificate.',c);
+    info('Names appear only after identity checks link the person to an account. This list does not confirm club registration or eligibility.',c);
     if(!members.length)info('No active or pending players recorded for this team.',c);
     for(const p of members){
       const row=h('div',{className:'cloud-list-item',parent:c});

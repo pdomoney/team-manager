@@ -25,7 +25,7 @@
       <div id="cloud-provider-options" class="access-auth-methods" hidden>
         <button id="cloud-google" class="access-secondary" type="button">Continue with Google</button>
         <button id="cloud-apple" class="access-secondary" type="button">Continue with Apple</button>
-        <p class="access-intro">Already invited? Sign in using your approved account. Signing in does not give you access to a team until your role is verified.</p>
+        <p class="access-intro">Sign in with your approved account. You need an approved team role before you can access team records.</p>
       </div>
       <form id="cloud-login" autocomplete="on">
         <label for="cloud-email">Email</label>
@@ -38,7 +38,7 @@
       </form>
       <form id="cloud-otp-request" class="cloud-alt-form" hidden>
         <h3>Email sign-in code</h3>
-        <p class="access-intro">Enter the email of an existing invited account. If eligible, a one-time code will be emailed.</p>
+        <p class="access-intro">Enter the email address for your invited account. If eligible, you will receive a one-time code.</p>
         <label for="cloud-otp-email">Email for sign-in code</label>
         <input id="cloud-otp-email" type="email" autocomplete="username" required maxlength="254">
         <button type="submit" class="access-primary">Send one-time code</button>
@@ -46,7 +46,7 @@
       </form>
       <form id="cloud-otp-verify" class="cloud-alt-form" hidden>
         <h3>Enter your email code</h3>
-        <p class="access-intro">Use the code sent to your existing account. It expires and can only be used once.</p>
+        <p class="access-intro">Enter the code from your email. The code expires. You can use it only once.</p>
         <label for="cloud-otp-token">One-time code</label>
         <input id="cloud-otp-token" type="text" autocomplete="one-time-code" inputmode="numeric" pattern="[0-9]{6,8}" minlength="6" maxlength="8" required>
         <button type="submit" class="access-primary">Verify and sign in</button>
@@ -54,7 +54,7 @@
       </form>
       <form id="cloud-recovery" class="cloud-alt-form" hidden>
         <h3>Reset your password</h3>
-        <p class="access-intro">Enter your sign-in email. If an account exists, the provider will send recovery instructions.</p>
+        <p class="access-intro">Enter your sign-in email address. If the account exists, you will receive password reset instructions.</p>
         <label for="cloud-recovery-email">Account email</label>
         <input id="cloud-recovery-email" type="email" autocomplete="username" maxlength="254" required>
         <button class="access-primary" type="submit">Send recovery instructions</button>
@@ -62,7 +62,7 @@
       </form>
       <form id="cloud-password-setup" class="cloud-alt-form" hidden>
         <h3>Set your password</h3>
-        <p class="access-intro">For a verified invitation or password recovery link.</p>
+        <p class="access-intro">Use this form after you open a valid invitation or password reset link.</p>
         <label for="cloud-new-password">New password</label>
         <input id="cloud-new-password" type="password" autocomplete="new-password" minlength="12" maxlength="128" required>
         <label for="cloud-confirm-password">Confirm new password</label>
@@ -80,7 +80,7 @@
         <a id="cloud-workspace-link" href="cloud-team.html" class="access-primary access-workspace-link" hidden>Open your team workspace</a>
         <div id="cloud-link-providers" hidden class="access-link-methods">
           <h3>Additional sign-in methods</h3>
-          <p class="access-intro">Already approved? Link another provider to this same account. This does not create a second person or change permissions.</p>
+          <p class="access-intro">Link another sign-in method to your approved account. This does not create another account or change permissions.</p>
           <button id="cloud-link-google" type="button" class="access-secondary">Link Google</button>
           <button id="cloud-link-apple" type="button" class="access-secondary">Link Apple</button>
         </div>

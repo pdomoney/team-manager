@@ -53,7 +53,7 @@ function showUser(user, contexts, owner = false, checked = true) {
   $('cloud-identity').textContent = 'Signed in as ' + user.email;
   teams.replaceChildren();
   $('cloud-team-message').textContent = contexts.length
-    ? 'These are your verified team and role grants. Choose one active working context in your workspace.'
+    ? 'These are your approved teams and roles. Select a team to use its functions.'
     : 'No verified active team access is assigned to this account.';
   if (owner) {
     const li=document.createElement('li');
@@ -142,7 +142,7 @@ async function loadAccess() {
     showMessage(ownerState
       ? 'Your Owner and Coach setup is recorded, but normal team records remain unavailable until registration is approved.'
       : error.code === 'server-not-ready'
-        ? 'The read-only database endpoint has not been installed. Your identity is verified; team access is not yet available.'
+        ? 'Your identity is verified. Team access is not available yet. Contact your administrator.'
         : 'Team access could not be verified. No permissions have been granted.');
   }
 }
@@ -201,7 +201,7 @@ $('cloud-otp-request').addEventListener('submit',async event=>{
     showMessage('If this account is eligible, a one-time code was sent. Check your email.');
     $('cloud-otp-token').focus();
   }catch{
-    showMessage('Unable to request a code. Check the account address or try again later.');
+    showMessage('Could not request a code. Check your email address. Try again later if the address is correct.');
   }finally{busy=false;button.disabled=false;}
 });
 $('cloud-otp-verify').addEventListener('submit',async event=>{
@@ -215,7 +215,7 @@ $('cloud-otp-verify').addEventListener('submit',async event=>{
     await enterAfterSignIn();
   }catch{
     $('cloud-otp-token').value='';
-    showMessage('That code could not be verified. Check the code or request a new one.');
+    showMessage('Could not verify the code. Check the code or request a new one.');
   }finally{busy=false;button.disabled=false;}
 });
 
@@ -310,7 +310,7 @@ async function start(){
         : 'Signed in. Your team role is checked independently.');
     }catch{
       showGuest();
-      showMessage('Secure sign-in expired or could not be verified. Start again on this device.');
+      showMessage('Sign-in expired or could not be verified. Sign in again on this device.');
     }
     return;
   }

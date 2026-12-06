@@ -21,7 +21,7 @@ export function renderMatchDayRecord({record,ctx,fixture,access,current,ui,commi
  }
  if(record.state==='blocked'){
    const panel=card('Match controls');
-   info(record.reason==='squad-unavailable'?'Publish a current match squad within the verified competition limits first.':
+   info(record.reason==='squad-unavailable'?'Publish a current match squad that meets the verified competition limits.':
      record.reason==='rules-unapproved'?'Competition rules awaiting organiser evidence and owner approval.':
      'The fixture, squad or approved profile has changed. Review before recording any match events.',panel);
    return;
@@ -55,12 +55,12 @@ export function renderMatchDayRecord({record,ctx,fixture,access,current,ui,commi
  }
  if(['none','draft','ready'].includes(state)&&record.canEdit&&(coach||assistant)){
    const line=card('Starting lineup');
-   info('Use independently verified competition scoring categories. This does not certify player eligibility.',line);
+   info('Use the scoring categories from the independently verified competition rules. This does not confirm player eligibility.',line);
    info('On field: '+r.fieldMin+'–'+r.fieldMax+' · maximum '+r.categoryALabel+' '+r.categoryAMax+' · minimum '+r.categoryBLabel+' '+r.categoryBMin,line);
    const controls=[];
    const f=form(line,async()=>{
      const lineup=controls.map(({id,cat,cb})=>({personId:id,category:cat.value,onField:cb.checked}));
-     if(lineup.some(p=>!['a','b'].includes(p.category)))return ui.message('Confirm the category for every selected participant.',true);
+     if(lineup.some(p=>!['a','b'].includes(p.category)))return ui.message('Confirm the category for each selected player.',true);
      await commit('matchday.lineup.save',{lineup});
    });
    for(const p of record.players){
@@ -77,7 +77,7 @@ export function renderMatchDayRecord({record,ctx,fixture,access,current,ui,commi
    h('button',{className:'cloud-btn primary',text:'Save lineup draft',attrs:{type:'submit'},parent:f});
  }
  if(state==='draft'&&coach&&record.canEdit)button('Approve and publish starting lineup',()=>{
-   if(confirm('Confirm the competition scoring categories and approve this starting lineup for verified Players?'))run('matchday.lineup.approve',{confirmed:true});
+   if(confirm('Confirm the competition scoring categories. Approve this starting lineup for verified Players?'))run('matchday.lineup.approve',{confirmed:true});
  },actions(panel));
  if(record.fieldIds.length){
    const participation=card('Player participation');
@@ -115,7 +115,7 @@ export function renderMatchDayRecord({record,ctx,fixture,access,current,ui,commi
      h('button',{className:'cloud-btn',text:'Record interchange',attrs:{type:'submit'},parent:f});
    }
    if(state==='finished'&&coach)button('Approve team-recorded result',()=>{
-     if(confirm('Confirm this result has been checked against the referee or organiser result. Publish separately.'))run('matchday.result.approve',{confirmed:true});
+     if(confirm('Confirm that you checked this result against the referee or organiser result. Publish the result separately.'))run('matchday.result.approve',{confirmed:true});
    },a);
    if(state==='approved'&&(coach||manager))button('Publish approved result',()=>{
      if(confirm('Publish the approved team-recorded result to verified Players?'))run('matchday.result.publish');
@@ -127,7 +127,7 @@ export function renderMatchDayRecord({record,ctx,fixture,access,current,ui,commi
    }
  }
  const audit=card('Match event history');
- info('Latest 40 events. Earlier events remain in the private append-only record.',audit);
+ info('The latest 40 events appear here. Earlier events stay in the private record and cannot be overwritten.',audit);
  for(const e of record.events){
    const row=h('div',{className:'cloud-list-item',parent:audit});
    info('#'+e.version+' · '+e.action.replace('matchday.','')+' · period '+e.period+' '+showTime(e.elapsedMs)+' · '+e.role,row);
