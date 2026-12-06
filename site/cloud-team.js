@@ -100,17 +100,17 @@ function explain(err){
   if(['stale-or-protected-session','stale-roster','stale-availability','stale-play',
     'stale-or-invalid-duty','stale-profile','revision-not-draft','mutation-id-reused',
     'stale-attendance','stale-event','stale-notice','stale-or-external-event'].includes(code))
-    return 'This record changed on another device. Refresh to review the latest version before trying again.';
+    return 'Another device changed this record. Refresh the page. Review the changes and try again.';
   if(['access-revoked','scope-denied','role-denied','account-inactive',
     'person-not-verified','participation-not-verified'].includes(code))
-    return 'Your current role or team is not authorised for this action.';
+    return 'You do not have permission to do this for the selected team.';
   if(code==='invalid-play'||code==='invalid-request')return 'Select a supported E5 play or Team Manager play-library JSON. Review the selected play before saving; no change was confirmed.';
   if(code==='already-pending')return 'There is already an invitation awaiting action for this email and role.';
   if(code==='self-approval-denied')return 'A different authorised reviewer must approve this request.';
   if(code==='invitation-unavailable')return 'This invitation is no longer available. Refresh the list.';
   if(code==='already-active')return 'This individual already has the selected team role.';
     if(code==='service-unavailable'||code==='network-unavailable')
-    return 'The shared team service is unavailable. Your changes have not been queued or saved.';
+    return 'The team service is unavailable. The app did not save or queue your changes.';
   if(code==='unauthenticated'||code==='not-signed-in')
     return 'Your session has expired. Please sign in again.';
   return 'This action could not be completed. No change was confirmed.';
@@ -167,7 +167,7 @@ function drawContextChips(){
       $('active-context').textContent='Choose a team · '+club;
       $('cloud-nav').hidden=true;$('cloud-desktop-nav').hidden=true;
       clear();title('Choose an authorised team',club);
-      info('Select a team chip to open only the functions approved for that team.');
+      info('Select a team to view the functions you can use.');
       drawContextChips();void refreshNavigationBranding();
     },club);
   }
@@ -323,7 +323,7 @@ async function mutation(name,resource,expectedVersion,detail){
 }
 function readList(parent,items,render){
   const list=h('div',{className:'cloud-list',parent});
-  if(!items.length)info('No records for this selected team.',list);
+  if(!items.length)info('No records for this team.',list);
   for(const item of items)render(item,h('div',{className:'cloud-list-item',parent:list}));
   return list;
 }
@@ -535,7 +535,7 @@ async function renderOwnerDashboard(epoch){
   const summary=h('div',{className:'cloud-owner-overview',parent:main});
   const account=card('Platform account',summary);
   h('strong',{text:state.user?.email||'Verified account',parent:account});
-  info('Your platform administration is separate from your team permissions.',account);
+  info('Your Platform Owner role does not give you access to private team records.',account);
   const team=card('First approved team',summary);
   if(data.team){
     h('strong',{text:data.team.clubRef,parent:team});
@@ -562,7 +562,7 @@ async function renderOwnerDashboard(epoch){
   }
   const grid=h('div',{className:'cloud-owner-actions',parent:main});
   const brand=card('First club branding authority',grid);
-  info('A separate, revocable branding-only delegation. It does not grant membership, roster or general Club Administrator access.',brand);
+  info('This permission is for branding only. The Platform Owner can remove it. It does not give access to membership, squad records or other Club Administrator functions.',brand);
   const brandStatus=info('Check the current branding permission.',brand);
   const brandActions=actions(brand);
   const refreshAuthority=async()=>{
@@ -589,11 +589,11 @@ async function renderOwnerDashboard(epoch){
     info('Review original plays, owner-authored templates and explicitly submitted coach contributions. Automatic collection remains disabled.',templates);
     button('Manage play templates',()=>void openOwnerTemplates(),actions(templates));
     const reports=card('Platform reports',grid);
-    info('Operational counts and catalogue statistics. Private team records require a separate team grant.',reports);
+    info('View platform totals and catalogue statistics. You need a separate team role to access private team records.',reports);
     button('Open platform reports',()=>void openConnectedReports(true),actions(reports));
   }
   const invite=card('Invite an adult',grid);
-  info('Invite a Manager, Coach, Assistant Coach, adult Player or Volunteer to the existing team. Invitation is not an active team role.',invite);
+  info('Invite an adult Manager, Coach, Assistant Coach, Player or Volunteer to this team. Activate their team role separately.',invite);
   const f=form(invite,async d=>{
     if(!confirm('Send this invitation to an approved adult for '+data.team.clubRef+'?'))return;
     const result=await ownerCall('invite.issue',{
@@ -1083,7 +1083,7 @@ async function openAttendance(s){
     loading.remove();
     if(training){
     const registers=card('Training roll call');
-    info('Coach and Manager record attendance for active team players only. This does not certify registration or eligibility.',registers);
+    info('The Coach and Manager can record attendance for active players only. Attendance does not confirm registration or eligibility.',registers);
     info(roll.shown+' of '+roll.eligible+' active player records shown; '+roll.unnamed+' without a verified display name.',registers);
     readList(registers,roll.rows,(p,row)=>{
       h('strong',{text:p.displayName,parent:row});
@@ -1105,7 +1105,7 @@ async function openAttendance(s){
     });
     }
     const board=card('Availability responses');
-    info('Manager, or Coach while no verified Manager is appointed, can record reported replies with their stated source. Players can still update their own response.',board);
+    info('The Manager can record replies from other sources. If no verified Manager is appointed, the Coach can do this. Record the source of each reply. Players can still update their own replies.',board);
     info(availability.shown+' of '+availability.eligible+' active player records shown; '+availability.unnamed+' without a verified display name.',board);
     readList(board,availability.rows,(p,row)=>{
       h('strong',{text:p.displayName,parent:row});
@@ -1146,7 +1146,7 @@ async function openSessionPlays(session){
     if(!Array.isArray(data.rows)||!Number.isSafeInteger(data.sessionVersion))throw Error('invalid-assignment-response');
     const panel=card('Session play assignments'),coach=hasRole('team_coach'),canPropose=hasRole('team_coach','team_assistant');
     loading.remove();
-    info('Assignments identify the exact published play and session revision. Changed fixtures or plays must be reviewed again.',panel);
+    info('Each assignment uses a specific version of the published play and session. Review the assignment again if either changes.',panel);
     let pending=false;
     const mutate=async(action,r,revisionId=r.revisionId)=>{
       if(!current()||pending)return;
@@ -1155,7 +1155,7 @@ async function openSessionPlays(session){
         await management.call(ctx,action,{sessionId:session.sessionId,sessionVersion:data.sessionVersion,
           playId:r.playId,revisionId,expectedVersion:r.version});
         if(current()){message('Assignment saved.');await openSessionPlays(session);}
-      }catch(e){if(current())message(e?.code==='stale-version'?'Session, play or assignment changed. Reopen to review the latest revision.':explain(e),true);}
+      }catch(e){if(current())message(e?.code==='stale-version'?'The session, play or assignment changed. Open the assignment again to review the latest version.':explain(e),true);}
       finally{pending=false;}
     };
     readList(panel,data.rows,(r,row)=>{
@@ -1177,7 +1177,7 @@ async function openSessionPlays(session){
           const fresh=await management.call(ctx,'play.assignment.read',{sessionId:session.sessionId});
           if(!current())return;
           const entry=resolveAssignedPlay(fresh,r,records);
-          if(!entry){message('This assignment or published revision has changed or is unavailable. Reopen assigned plays to review the current selection.',true);return;}
+          if(!entry){message('The assignment or published play has changed or is unavailable. Open Assigned plays again to review the current selection.',true);return;}
           await openE5(entry,'view',{returnTo:()=>void openSessionPlays(session)});
         }catch(e){if(current())message(explain(e),true);}
         finally{pending=false;}
@@ -1235,7 +1235,7 @@ async function openMatchDay(sessionId){
       button('Selected match squad',()=>void openMatchSquad(fixture,false),a);
       const rules=card('Competition rules');
       const request=matchDayRulesRequest(ctx);
-      if(record.state==='blocked')info('Persistent lineup, scoring, interchange, clock and results are unavailable until the exact competition rules are verified and approved.',rules);
+      if(record.state==='blocked')info('Lineup, scoring, interchange, match clock and result recording are not available yet. The rules for this competition need verification and approval.',rules);
       if(request&&record.state==='blocked'){
         info('Proposed target: '+STATE_CUP_REFERENCE.competition+' · Mixed 20. Not linked or approved for this fixture.',rules);
         for(const item of STATE_CUP_REFERENCE.pending)info(item,rules);
@@ -1262,7 +1262,7 @@ async function openMatchDay(sessionId){
     }
     if(arrivals){
       const panel=card('Venue arrivals');
-      info('Venue presence only. Records apply to this fixture version, not registration or sporting eligibility.',panel);
+      info('Record arrival at this venue only. The record applies to this version of the fixture. It does not confirm registration or player eligibility.',panel);
       info(arrivals.canRecord?'Record on the match date.':'Read-only outside the scheduled match date or after cancellation.',panel);
       if(!arrivals.rows.length)info('No verified participant records available.',panel);
       for(const p of arrivals.rows){
@@ -1308,7 +1308,7 @@ async function openMatchSquad(s,player){
   clear();title('Selected match squad',s.title||'Match');
   button('Back to schedule',()=>void switchTab('schedule'),actions());
   const panel=card('Match squad');
-  info('Selected participants only. This is not an on-field lineup, eligibility decision or approved scoring format.',panel);
+  info('This list shows the selected squad only. It does not confirm the starting lineup, eligibility or scoring rules.',panel);
   const loading=info('Loading the current selection…',panel);
   const read=()=>management.call(ctx,player?'player.match.selection.read':'match.selection.read',{sessionId:s.sessionId});
   try{
@@ -1349,7 +1349,7 @@ async function openMatchSquad(s,player){
     };
     if(s.status==='planned'){
       const f=form(panel,async d=>change('match.selection.save',{personIds:d.getAll('personIds').map(String)}));
-      info('Select the named participants. Review declined, unsure and unanswered availability before saving. Saving a draft removes the previous publication.',f);
+      info('Select the players. Review replies marked No or Maybe, and missing replies. Saving a draft removes the previous publication.',f);
       for(const p of data.candidates){
         const label=h('label',{className:'cloud-checkbox-row',parent:f});
         const cb=h('input',{attrs:{type:'checkbox',name:'personIds',value:p.personId},parent:label});
@@ -1426,7 +1426,7 @@ function renderTeam(){
   }
   if(hasRole('team_manager')&&!MANAGEMENT_PARITY){
     const v=card('Assign verified volunteer duty');
-    info('A valid independently approved volunteer grant and verified person link are required.',v);
+    info('The volunteer needs an independently approved role and a verified identity link.',v);
     const f=form(v,async d=>{
       await mutation('duty.assign',c.teamId,0,{command:{
         op:'assign',sessionId:String(d.get('sessionId')),
@@ -1457,13 +1457,13 @@ function renderTeam(){
     });
   }
   if(!canRoster()&&hasRole('team_player'))
-    info('Private player records, contact details and volunteer assignments are not available to Players. Verified team display names appear below.',main);
+    info('Players cannot view private player records, contact details or volunteer assignments. Verified player names appear below.',main);
   else if(!canRoster()&&hasRole('team_play_viewer'))
     info('Private squad and volunteer information is not available to this role.');
   if(hasRole('team_manager')&&!MANAGEMENT_PARITY)renderDutyBoard(c);
   if(MANAGEMENT_PARITY&&hasRole('team_coach','team_manager')&&state.sub!=='squad'){
     const duties=card('Volunteer assignments');
-    info('Coach covers team administration until a verified Team Manager is appointed. Current permission is rechecked before each action.',duties);
+    info('The Coach manages team administration until a verified Team Manager is appointed. The app checks permission before each action.',duties);
     button('Manage volunteer duties',()=>void managementExperience.open('Volunteer tally'),
       actions(duties),{primary:true});
   }
@@ -1501,7 +1501,7 @@ function renderPlayerTeamSnapshot(){
 }
 function renderDutyBoard(ctx){
   const c=card('Team volunteer duty board');
-  info('Assignments do not grant software access or prove sporting accreditation. Certified roles require a separate verified process.',c);
+  info('Duty assignments do not give app access or confirm accreditation. Certified roles need a separate verification process.',c);
   const content=h('div',{parent:c});
   const epoch=state.epoch;
   const loading=info('Loading verified team assignments…',content);
@@ -1664,7 +1664,7 @@ async function reportRead(context,current){
   if(!response.ok||v?.ok!==true)throw Object.assign(Error(),{code:v?.code||'service-unavailable'});
   return v.data;
 }
-const reportError=e=>e?.code==='report-capacity'?'This team exceeds the safe reporting capacity. No partial results are shown.':e?.message?.startsWith('report-')?'Report evidence did not reconcile. No partial results are shown.':explain(e);
+const reportError=e=>e?.code==='report-capacity'?'This team has too many records to make a complete report. No partial results are shown.':e?.message?.startsWith('report-')?'The report data did not pass its checks. No partial results are shown.':explain(e);
 function reportTable(section,parent){
   const c=card(section.title,parent);
   if(!section.rows.length){info('Not recorded for this period.',c);return c;}
@@ -1707,7 +1707,7 @@ function reportTrainingChart(report,parent){
 function reportHeatmap(report,parent){
   const c=card('Player attendance details',parent);
   if(!report.heatDates.length){info('No past sessions in this period.',c);return;}
-  info('Attendance comparison bars use recorded marks only. See the heatmap below for individual session states.',c);
+  info('The bars use recorded attendance only. See the heatmap for each session.',c);
   for(const p of report.players){
     const row=h('div',{className:'bar-row',parent:c});h('span',{className:'bar-name',text:p.name,parent:row});
     if(!p.marked){info('Not recorded',row);continue;}
@@ -1746,14 +1746,14 @@ async function openConnectedReports(owner=false){
   if(owner?!isOwner():!canManage())return;
   const ctx=state.context,epoch=++state.epoch,current=()=>epoch===state.epoch&&ctx===state.context;
   clear();main.dataset.view='reports';title(owner?'Platform reports':'Team reports',owner?'Platform operational reporting':'Attendance, results, volunteering and loose ends');
-  const loading=info('Loading authorised reporting evidence…');
+  const loading=info('Loading report data for your approved role…');
   try{
     const snapshot=await reportRead(ctx,current);
     if(!current())return;
     loading.remove();
     if(owner){
       const sections=ownerSections(snapshot);
-      info('Platform operational totals only. Small counts are suppressed. Team player records, attendance and match results are not included.');
+      info('These are platform totals only. Counts of 1 to 4 are hidden. This report does not include private player records, attendance or match results.');
       reportExportControls(main,sections,{scope:'Platform',period:'Current snapshot',asOf:snapshot.asOf},current);
       sections.forEach(s=>reportTable(s,main));
       button('Back to Platform',()=>void switchTab('home'),actions());return;
@@ -1773,7 +1773,7 @@ async function openConnectedReports(owner=false){
         // Heatmap is also part of the export dataset.
         if(report.heatDates.length)sections.splice(4,0,{title:'Attendance heatmap',head:['Player',...report.heatDates],rows:report.players.map(p=>[p.name,...p.heat.map(x=>x==='apology'?'Excused':x)])});
         const meta={scope:teamDisplayName(ctx)+' · '+ctx.season,period:period.label,asOf:snapshot.asOf};
-        note.textContent=period.label+' · snapshot '+snapshot.asOf+' · Australia/Sydney. Not recorded is not zero. Current roster, jersey inventory and published library are whole-team snapshots.';
+        note.textContent=period.label+' · snapshot '+snapshot.asOf+' · Australia/Sydney. Not recorded is not zero. Squad, jersey inventory and published play totals show the current team, not the selected period.';
         reportExportControls(content,sections,meta,current);
         for(const s of sections){
           const panel=reportTable(s,content);
@@ -1793,7 +1793,7 @@ async function openConnectedReports(owner=false){
     for(const f of [mode,comp,from,to])f.addEventListener('change',render);
     render();
     const compare=card('Season comparison');
-    info('Compare the current team with a separately authorised team-season. A matching club or team name is not evidence of shared identity.',compare);
+    info('Compare this team with a team from another season that you can access. A matching name does not mean the teams are the same.',compare);
     const others=state.contexts.filter(c=>c.kind==='team'&&c.teamId!==ctx.teamId&&c.club===ctx.club&&c.sport===ctx.sport&&c.season!==ctx.season&&roleForAction(c,'report.summary'));
     if(!others.length)info('No other authorised team seasons are available.',compare);
     else{
@@ -1924,7 +1924,7 @@ async function renderStarterLibrary(panel,{scope,owner=false,teamId=null}){
   if(!scope.current()||!panel.isConnected)return;
   const source=starterPlays(),records=source.map(play=>({playId:play.id,revisionId:'starter-'+play.rev,version:play.rev,
     play:{...play,sport:'Oztag',set:'oztag'}}));
-  info('Original Oztag starter collection. Copy an individual play to a team draft; the original and existing team plays are not overwritten.',panel);
+  info('Copy one play from the original Oztag collection to your team drafts. This does not change the original or existing team plays.',panel);
   tacticsLibrary(panel,records,(entry,row)=>{
     const valid=validConnectedE5Play(entry.play);
     h('strong',{text:entry.play.name,parent:row});
@@ -1982,7 +1982,7 @@ function renderTactics(){
   });
   if(!canDraft())return;
   const drafts=card('Coach play drafts');
-  info('Coach drafts are never shown to Players. Assistant Coaches may save drafts; only the Head Coach can publish.',drafts);
+  info('Players cannot see Coach drafts. Assistant Coaches can save drafts. Only the Head Coach can publish.',drafts);
   button('New play',()=>{if(scope.current())void openE5(null,'edit');},actions(drafts),{primary:true});
   tacticsLibrary(drafts,state.drafts,(p,row)=>{
     void nativePlayThumbnail(row,p,scope).catch(()=>{});
@@ -2014,7 +2014,7 @@ function renderTactics(){
   if(CLOUD_STAGE4_TACTICS_ENABLED){const catalogue=card('Published template catalogue');
     void renderCuratedCatalogue(catalogue,scope.current,c).catch(e=>{if(scope.current())info(catalogueError(e),catalogue);});}
   const importer=card('Bring an authored E5 play into this team');
-  info('Import an E5 play JSON object or select one play from an original Team Manager library export. Geometry, phases and authored timing are preserved. No encrypted backup or personal information.',importer);
+  info('Import a play JSON file or select one play from a Team Manager library export. The app keeps the drawing, phases and timing. Do not import encrypted backups or personal information.',importer);
   let importGeneration=0;
   const f=form(importer,async d=>{
     const generation=++importGeneration;selection.replaceChildren();
@@ -2089,7 +2089,7 @@ function editPlayInstructions(entry){
   ++state.epoch;const scope=playScope();
   clear();title('Edit play instructions','Coach draft');
   const panel=card(entry.play.name);
-  info('This edits coaching text only. All E5 diagram geometry, paths, phases and timeline fields remain unchanged.',panel);
+  info('Edit coaching text only. This does not change the diagram, paths, phases or timeline.',panel);
   const f=form(panel,async d=>{
     const play=JSON.parse(JSON.stringify(entry.play));
     play.name=String(d.get('name')).trim();
@@ -2128,7 +2128,7 @@ function invitationOutcome(outcome){
 function renderMyInvitations(){
   const panel=card('My team invitations');
   const content=h('div',{parent:panel});
-  info('Your verified sign-in email determines which invitations belong to you. Claiming does not grant access.',content);
+  info('Your verified sign-in email identifies your invitations. Claiming an invitation does not give you team access.',content);
   const epoch=state.epoch;
   const loading=info('Checking invitations…',content);
   void onboarding.listMine().then(items=>{
@@ -2439,7 +2439,7 @@ function renderMore(){
   }
   const account=card('My account');
   h('p',{text:state.user?.email||'Signed in',parent:account});
-  info('All team permissions come from your independently approved server grants. Choosing another team never combines access.',account);
+  info('You can use only the team functions approved for your role. Selecting another team does not combine permissions.',account);
   renderProfilePanel();
   renderMyInvitations();
   const a=actions(account);

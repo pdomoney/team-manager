@@ -60,7 +60,7 @@ def stage4_sql_sequence(work,p):
       paths[0]=='supabase/tests/stage1_bootstrap_disposable.sql' and
       paths[-1]=='supabase/tests/stage4_play_assignments_disposable.sql','Frozen Stage 4 SQL sequence differs')
     inventory=p['prior_migrations']+p['migrations']
-    reporting=p.get('spec',{}).get('releaseId')=='PR314'
+    reporting=p.get('spec',{}).get('releaseId') in ('PR314','PR315')
     curated=p.get('spec',{}).get('releaseId')=='PR313' or reporting
     if curated:
         tail=['supabase/migrations/20261130010000_stage4_curated_templates.sql','supabase/tests/stage4_curated_templates_disposable.sql']
@@ -165,8 +165,8 @@ def check_additive_reference(base,target,old,i,spec):
     require(i.canonical(old)==i.canonical(base),'Synthetic baseline differs from accepted schema reference')
     require(set(base)<=set(target),'Existing catalogue objects disappeared')
     require(i.canonical(base)==i.canonical({k:target[k] for k in base}),'Existing schema objects changed; additive controller refuses')
-    if spec['releaseId']=='PR311':
-        require(i.canonical(base)==i.canonical(target),'PR311 must not change any schema object')
+    if spec['releaseId'] in ('PR311','PR315'):
+        require(i.canonical(base)==i.canonical(target),spec['releaseId']+' must not change any schema object')
     expected={'relation:'+x for x in spec['newEmptyTables']}
     require({k for k in set(target)-set(base) if k.startswith('relation:')}==expected,'Unexpected new relation inventory')
 def check_qualification(p):
@@ -247,7 +247,7 @@ def main():
                 cli=[q.tool('npx'),'--yes','wrangler@4.167.0']
                 require(i.cloud(cli,work)==report['new_worker'],'Active Worker differs from recorded checkpoint')
                 rows=candidate_check(out,report)
-                if rid in ('PR313','PR314') and not verify_catalogue_landing(out,report,rows):
+                if rid in ('PR313','PR314','PR315') and not verify_catalogue_landing(out,report,rows):
                     report['status']='INSTALLED_VERIFICATION_HOLD_NO_REDEPLOY';return 1
                 if args.browser_evidence:
                     require(sha(out/'asset-verification.json')==report['verification_evidence_sha256'],'Stored verification evidence changed')
@@ -294,7 +294,7 @@ def main():
             elif rid=='PR311':
                 require(p['control']['contract']['controlPr']==312,'PR311 corrective control required')
                 build_stage4_candidate(q,work,out,report,p['source'])
-            elif rid in ('PR313','PR314'):
+            elif rid in ('PR313','PR314','PR315'):
                 build_stage4_candidate(q,work,out,report,p['source'])
             else:q.worker_candidate(work,out,report)
             entry=i.bundle_entry(out)
@@ -305,7 +305,7 @@ def main():
             return entry
         entry=check('build_and_transport',build)
         def reference():
-            if 'stage4' in s or rid in ('PR311','PR313','PR314'):base,target=stage4_reference(q,work,out,args.pg_bin,psql,p)
+            if 'stage4' in s or rid in ('PR311','PR313','PR314','PR315'):base,target=stage4_reference(q,work,out,args.pg_bin,psql,p)
             else:base,target=q.reference(work,out,args.pg_bin,psql)
             known={k:{'definition_md5':v,'execute':{'anon':[False,False],'authenticated':[True,False],'service_role':[True,False]}} for k,v in r.FOUR.items()}
             base,target=rec.overlay(base,known),rec.overlay(target,known)
@@ -384,7 +384,7 @@ def main():
         new=i.cloud(cli,work);require(new['version_id']!=a['worker']['version_id'] and new['deployment_id']!=a['worker']['deployment_id'] and new['prior_version_available'] and new['required_secret_present'],'New Worker or rollback target not verified')
         report.update(R5='INSTALLED',status='INSTALLED_VERIFICATION_PENDING',new_worker=new);checkpoint()
         write_verification(out,report,rows)
-        if rid in ('PR313','PR314') and not verify_catalogue_landing(out,report,rows):report['status']='INSTALLED_VERIFICATION_HOLD_NO_REDEPLOY'
+        if rid in ('PR313','PR314','PR315') and not verify_catalogue_landing(out,report,rows):report['status']='INSTALLED_VERIFICATION_HOLD_NO_REDEPLOY'
         return 0 if report['status']=='INSTALLED_SMOKE_PASS_OWNER_ACCEPTANCE_PENDING' else 1
     except Exception as e:
         report['errors'].append({'check':'controller','reason':str(e) if isinstance(e,Stop) else type(e).__name__})

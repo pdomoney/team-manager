@@ -334,7 +334,7 @@ with sync_playwright() as p:
         'Save footer is fully inside the actual phone viewport')
     reject_next_play_save=True
     save.click()
-    editor.locator('#toast').get_by_text('This record changed on another device.',exact=False).wait_for(timeout=15000)
+    editor.locator('#toast').get_by_text('Another device changed this record. Refresh the page. Review the changes and try again.',exact=False).wait_for(timeout=15000)
     checks.ok(plays[0]['play']['steps']=='Pass to the support runner',
         'Rejected stale cloud save preserves the original record and open editor')
     checks.ok(editor.locator('[name=steps]').input_value().endswith('Then move into space'),
@@ -417,7 +417,7 @@ with sync_playwright() as p:
     # Simulate revocation after the assignment list has already been shown.
     assignment_mock=None
     assigned.get_by_role('button',name='Watch and Learn',exact=True).click()
-    assigned.get_by_text('This assignment or published revision has changed or is unavailable.',exact=False).wait_for()
+    assigned.get_by_text('The assignment or published play has changed or is unavailable.',exact=False).wait_for()
     checks.ok(assigned.locator('dialog.cloud-e5-dialog').count()==0,
         'A withdrawn assignment cannot open a stale published play')
     checks.ok(all(not(r=='player' and a in ('play.draft.read','play.draft.edit','play.publish'))

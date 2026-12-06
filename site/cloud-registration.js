@@ -43,7 +43,7 @@ async function start(){
   const result=await query('GET');
   if(result.code==='accepted'&&result.canProceed===true){
     unavailable.hidden=true;done.hidden=false;
-    message('You have acknowledged the current policy. Team access is still role-scoped.');
+    message('You have acknowledged the current policy. You can access only the teams and functions approved for your role.');
     return;
   }
   if(result.code!=='acceptance-required'||result.ok!==true||
@@ -67,13 +67,13 @@ async function start(){
   $('registration-terms-version').textContent=' (version '+p.termsVersion+')';
   $('registration-privacy-version').textContent=' (version '+p.privacyVersion+')';
   unavailable.hidden=true;form.hidden=false;
-  message('Review each document before acknowledging it.');
+  message('Read each document before you select its checkbox.');
 }
 form.addEventListener('submit',async event=>{
   event.preventDefault();
   if(busy||!policyId)return;
   if(!$('registration-terms').checked||!$('registration-privacy').checked){
-    message('Both required acknowledgements must be selected.');return;
+    message('Select both required checkboxes.');return;
   }
   busy=true;submit.disabled=true;
   try{
@@ -84,9 +84,9 @@ form.addEventListener('submit',async event=>{
     if(!response.ok||response.code!=='accepted'||response.canProceed!==true)
       throw Error('acceptance-not-recorded');
     form.hidden=true;done.hidden=false;
-    message('Your acknowledgement was recorded. You can return to team access.');
+    message('Your acknowledgement was recorded. Select Continue to team access.');
   }catch{
-    message('The acknowledgement could not be saved. Nothing has been accepted. Please try again.');
+    message('Could not save your acknowledgement. Nothing has been accepted. Try again.');
   }finally{busy=false;submit.disabled=false;}
 });
 start().catch(()=>message('Registration is unavailable. No team access has been granted.'));

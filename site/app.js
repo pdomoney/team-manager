@@ -4111,10 +4111,10 @@ function openPlayEditor(play) {
       <div class="anim-timeline"><label for="ped-quick-seek">Quick Look progress</label>
         <input id="ped-quick-seek" data-input="ped-quick-seek" type="range" min="0" max="100" step="1" value="0">
         <output id="ped-quick-pct" for="ped-quick-seek">0%</output></div>
-      <p class="hint">Playback timing is estimated from drawn paths, not authored ball possession or catch events. This preview never publishes or saves.</p>
+      <p class="hint">This preview estimates timing from the drawn paths. It does not use authored possession or catch events. It does not save or publish the play.</p>
     </section>
     <div id="ped-teach" class="ped-teach" hidden>
-      <p class="hint">Create actions in the order players should learn them. Link each instruction to a movement and position in the diagram. Your existing drawing and written steps stay unchanged.</p>
+      <p class="hint">Create actions in the order players should learn them. Link each instruction to a movement and position in the diagram. This does not change the drawing or written steps.</p>
       <div id="ped-teach-body"></div>
     </div>
     <div id="ped-words" hidden>
@@ -4311,15 +4311,15 @@ function pedPanel(E) {
       <div class="ped-sub">Pass receiver</div>
       <div class="btn-row" role="group" aria-label="Choose pass receiver">${Object.keys(d.players).map(id => `<button type="button" class="btn sm${m.actorLinks?.end === 'player:' + id ? ' on' : ''}" data-act="ped-receiver" data-player="${esc(id)}" aria-pressed="${m.actorLinks?.end === 'player:' + id}">${esc(whoOf(E.draft, id))}</button>`).join('')}</div>
       <div class="btn-row" style="margin-top:8px"><button type="button" class="btn sm" data-act="ped-receiver-run" ${m.actorLinks?.end ? '' : 'disabled'}>Add receiver run</button></div>
-      <p class="hint">Select the player who catches the pass. Add receiver run creates an editable short run from that player; it does not set catch timing or possession.</p>` : '';
+      <p class="hint">Select the receiver. Select Add receiver run to create a short editable run from that player. This does not set catch timing or possession.</p>` : '';
     const runOriginControls = m.t === 'run' && m.linkVersion === 1 ? `<div class="ped-sub">Run from</div>
       <div class="btn-row" role="group" aria-label="Choose run origin">${Object.keys(d.players).map(id => `<button type="button" class="btn sm${m.actorLinks?.start === 'player:' + id ? ' on' : ''}" data-act="ped-run-origin" data-player="${esc(id)}" aria-pressed="${m.actorLinks?.start === 'player:' + id}">${esc(whoOf(E.draft, id))}</button>`).join('')}</div>
       <div class="btn-row"><button type="button" class="btn sm" data-act="ped-run-free-start" ${m.actorLinks?.start ? '' : 'disabled'}>Leave start on field</button></div>
-      <p class="hint">Attach the start to a diagram player so it follows them, or leave it at an independent field point. Changing the start keeps the end and bends. This does not claim possession or run timing.</p>
+      <p class="hint">Link the start to a player to make it follow them. Or leave the start at a fixed field point. Changing the start keeps the end and bends. This does not set possession or timing.</p>
       <div class="ped-sub">Run ends at</div>
       <div class="btn-row" role="group" aria-label="Choose run endpoint">${Object.keys(d.players).map(id => `<button type="button" class="btn sm${m.actorLinks?.end === 'player:' + id ? ' on' : ''}" data-act="ped-run-end" data-player="${esc(id)}" aria-pressed="${m.actorLinks?.end === 'player:' + id}">${esc(whoOf(E.draft, id))}</button>`).join('')}</div>
       <div class="btn-row"><button type="button" class="btn sm" data-act="ped-run-free-end" ${m.actorLinks?.end ? '' : 'disabled'}>Leave end on field</button></div>
-      <p class="hint">The run can finish at a diagram actor's position or at a fixed field point. This shows where the line ends, not a catch, collision or timed event.</p>` : '';
+      <p class="hint">End the run at a diagram actor’s position or at a fixed field point. This shows the end of the line, not a catch, collision or timed event.</p>` : '';
     const defenceSlots = (d.defence?.line || []).map((p, i) => ({ key: 'defender:' + i, label: 'Defender ' + (i + 1) }))
       .concat(Array.isArray(d.defence?.marker) ? [{ key: 'marker', label: 'Marker' }] : []);
     const defenderControls = m.t === 'shift' && m.linkVersion === 1 ? `<div class="ped-sub">Defender run from</div>
@@ -4332,7 +4332,7 @@ function pedPanel(E) {
       ${receiverControls}
       ${runOriginControls}
       ${defenderControls}
-      <p class="hint">Drag the round handles to move the start, the end or a bend. Drag a small + to add a bend. Drag the line itself to move all of it.${m.t === 'pass' || m.t === 'kick' ? ' An Option pass is drawn lighter and left out when the play is animated.' : ''}</p>`;
+      <p class="hint">Drag a round handle to move the start, end or bend. Drag a small + to add a bend. Drag the line to move it.${m.t === 'pass' || m.t === 'kick' ? ' An Option pass is drawn lighter and left out when the play is animated.' : ''}</p>`;
   }
   if (sel && ['pl', 'df', 'mk'].includes(sel.k)) {
     const key = pedNoteKey(sel), n = d.notes[key];
@@ -4343,7 +4343,7 @@ function pedPanel(E) {
     if (sel.k === 'pl') {
       s += `<div class="ped-sub">Who plays here <span class="muted">(${esc(set.name)})</span></div>
         <div class="seg ped-codes" role="group" aria-label="Who plays here">${set.labels.map(l => `<button type="button" data-act="ped-who" data-code="${esc(l.code)}" aria-pressed="${l.code === code}" title="${esc(l.name)}">${esc(l.code)}</button>`).join('')}</div>
-        <p class="hint" style="margin:-4px 0 12px">Tap another label to put that player here (if someone else had it, they swap). The lines and words stay on this spot, and the play's words change to match.</p>`;
+        <p class="hint" style="margin:-4px 0 12px">Select a label to put that player here. If another player has that label, they swap. The lines stay in place. The words change to match the players.</p>`;
       s += `<div class="btn-row" style="margin-bottom:10px">${btn('ped-pl', 'Highlight', d.focus.includes(sel.id), 'data-f="focus"')}${btn('ped-pl', 'Female (F)', d.tags[sel.id] === 'F', 'data-f="tag"')}${btn('ped-pl', 'Dashed: leaves this spot', d.ghost.includes(sel.id), 'data-f="ghost"')}</div>`;
     }
     s += `<label class="field-l"><span>Words beside ${sel.k === 'pl' ? esc(code || 'them') : 'them'}</span><textarea id="ped-text" data-input="ped-text" rows="2" placeholder="${sel.k === 'pl' ? 'e.g. Dummy half' : 'e.g. A defender'}">${esc(text)}</textarea></label>`;
@@ -4372,7 +4372,7 @@ function pedPanel(E) {
       <div class="btn-row">${E.tool !== 'shift' ? btn('ped-opt', 'Key move (blue)', E.key, 'data-f="key"') : ''}${btn('ped-opt', 'Curved', E.curve, 'data-f="curve"')}</div>
       <p class="hint">${E.tool === 'shift' ? 'Drag from a defender or marker to its destination. On phones, Select a defender first and tap + Defender run in the precision bar.' : E.tool === 'pass' || E.tool === 'dummy' ? 'Drag from the passer (or a point on their run) to the receiver.' : 'Drag from a player to where the line ends.'} Tap a line to change it.</p>`;
   }
-  if (E.tool === 'label') return `<p class="hint">Tap the field to add words there, or tap a player or defender to put words beside them.</p>`;
+  if (E.tool === 'label') return `<p class="hint">Select a point on the field to add words there. Select a player or defender to add words beside them.</p>`;
   return `<p class="hint">Tap a line, player, defender or label to change it, or drag it to move it. Pick Run, Pass, Dummy, Kick or Defender to draw a new line, and Picture to set how much of the field shows.</p>`;
 }
 // Editor view scale, not saved field coordinates. Fit is responsive to the
@@ -4632,7 +4632,7 @@ function refreshPedTeaching() {
         <p class="hint">Phase ${E.teachPhase + 1} · Action ${cues.length ? E.teachPreview + 1 : 0} of ${cues.length}. Preview uses the exact saved field coordinates.</p>
         <div class="study-cue"><h3>${esc(guide.title)}</h3><p>${esc(guide.text)}</p></div>
         <div class="play-card play-presentation play-study"><div class="play-board-field">${playSVG(phaseView(E.draft, E.teachPhase), 'right', { study: true, studyCodes: guide.roles || [], studyMoves: guide.moves || [] })}</div></div>
-        <p class="hint">Switch to Advanced diagram to add or change runs, passes and player positions. Then return here to link the teaching actions.</p>
+        <p class="hint">Open Advanced diagram to add or change runs, passes and player positions. Return here to link the teaching actions.</p>
       </section>
     </div>`;
 }

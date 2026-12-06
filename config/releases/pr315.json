@@ -1,0 +1,36 @@
+{
+  "releaseId": "PR315",
+  "candidateBranch": "candidate/pr315-simplified-ui-language",
+  "developmentBase": "c313fc19d04b67b0e80900393047315f23a069d8",
+  "accepted": {
+    "source": "c313fc19d04b67b0e80900393047315f23a069d8",
+    "control": "c313fc19d04b67b0e80900393047315f23a069d8",
+    "data": "068c27f8cf2185c1100b6acf0940b686e4295bc2",
+    "migrationCount": 28,
+    "manifest": "f6f3b0d287f8c3a11f6920e61017461d68b21f4c6922145f4d8a0bf7c8a1159e",
+    "plan": "a8c97277b024e5c9520b26b81e8e15ef7ae68bf9f9533c3cb2e39f0989f897b0",
+    "worker": {
+      "version_id": "ef2bcf59-64db-47b8-8c90-2e4deff83e77",
+      "deployment_id": "77f986aa-1c22-4747-8baa-4a8e331caf09"
+    },
+    "assets": 175,
+    "encryptedAssets": 8,
+    "ownerAcceptance": {
+      "status": "OWNER_ACCEPTED",
+      "passed": 14,
+      "checks": 14,
+      "scope": "Owner confirmed all fourteen PR314 production functional acceptance checks. Approved core scope closed; deferred rules and commercial features unchanged."
+    }
+  },
+  "migrations": [],
+  "newEmptyTables": [],
+  "existingSchemaChanges": [],
+  "ruleActivation": "NOT_APPROVED_NO_PROFILE_SEEDED",
+  "language": {
+    "summarySha256": "774873d8cbf9cf92d072c736b38db5d432e574c77911b51c422ca404b335a2c8",
+    "referenceSha256": "af5f9ebd669e4e4dc73ec6ba260266bc1cc40b675e7060075a99af54e7dc5002",
+    "browserSha256": "afe9ca1a0a9eb28e65f4f6925b1091ad19a6fd206d35dfc8ab2a7a305beeeead",
+    "verificationSha256": "09480ba891f8ecaa9cb66f242af57661504a010e50bb5ad6d22940f63989c055",
+    "scope": "UI_COPY_ONLY_NO_SCHEMA_OR_AUTHORITY_CHANGE"
+  }
+}

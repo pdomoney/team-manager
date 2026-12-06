@@ -56,7 +56,7 @@ def spec_for(repo,source,path):
     return s
 def validate_spec(s):
     keys={'releaseId','candidateBranch','developmentBase','accepted','migrations','newEmptyTables','existingSchemaChanges','ruleActivation'}
-    require(isinstance(s,dict) and set(s)==(keys|{'stage4'} if s.get('releaseId')=='PR308' else keys|{'corrective'} if s.get('releaseId')=='PR311' else keys|{'catalogue'} if s.get('releaseId')=='PR313' else keys|{'reporting'} if s.get('releaseId')=='PR314' else keys),'Invalid release specification')
+    require(isinstance(s,dict) and set(s)==(keys|{'stage4'} if s.get('releaseId')=='PR308' else keys|{'corrective'} if s.get('releaseId')=='PR311' else keys|{'catalogue'} if s.get('releaseId')=='PR313' else keys|{'reporting'} if s.get('releaseId')=='PR314' else keys|{'language'} if s.get('releaseId')=='PR315' else keys),'Invalid release specification')
     if s.get('releaseId')=='PR308':
         x=s['stage4'];b=s['accepted'].get('browserRecovery',{})
         require(set(x)=={'applicationSource','applicationCandidate','applicationBase','applicationTree','applicationBranch','releasePaths','freeAccountCollection'} and
@@ -75,6 +75,8 @@ def validate_spec(s):
         validate_catalogue_spec(s)
     elif s['releaseId']=='PR314':
         validate_reporting_spec(s)
+    elif s['releaseId']=='PR315':
+        validate_language_spec(s)
     else:
         require(a.get('ownerAcceptance',{}).get('status')=='OWNER_ACCEPTED' and a['ownerAcceptance'].get('passed')==a['ownerAcceptance'].get('checks') and a['ownerAcceptance'].get('checks',0)>0,'Prior owner acceptance missing')
     require(type(a.get('assets')) is int and a['assets']>0 and a.get('encryptedAssets')==8,'Unexpected baseline asset inventory')
@@ -83,6 +85,10 @@ def validate_spec(s):
     require(isinstance(s['newEmptyTables'],list) and len(set(s['newEmptyTables']))==len(s['newEmptyTables']) and all(SAFE_TABLE.fullmatch(n) for n in s['newEmptyTables']),'Invalid new table list')
     require(s['existingSchemaChanges']==[],'This forward controller supports additive schemas only; use a reviewed compatibility path for other changes')
     require(s['ruleActivation']=='NOT_APPROVED_NO_PROFILE_SEEDED','Rule activation requires a separate reviewed release contract')
+def validate_language_spec(s):
+    expected=json.loads("{\"releaseId\":\"PR315\",\"candidateBranch\":\"candidate/pr315-simplified-ui-language\",\"developmentBase\":\"c313fc19d04b67b0e80900393047315f23a069d8\",\"accepted\":{\"source\":\"c313fc19d04b67b0e80900393047315f23a069d8\",\"control\":\"c313fc19d04b67b0e80900393047315f23a069d8\",\"data\":\"068c27f8cf2185c1100b6acf0940b686e4295bc2\",\"migrationCount\":28,\"manifest\":\"f6f3b0d287f8c3a11f6920e61017461d68b21f4c6922145f4d8a0bf7c8a1159e\",\"plan\":\"a8c97277b024e5c9520b26b81e8e15ef7ae68bf9f9533c3cb2e39f0989f897b0\",\"worker\":{\"version_id\":\"ef2bcf59-64db-47b8-8c90-2e4deff83e77\",\"deployment_id\":\"77f986aa-1c22-4747-8baa-4a8e331caf09\"},\"assets\":175,\"encryptedAssets\":8,\"ownerAcceptance\":{\"status\":\"OWNER_ACCEPTED\",\"passed\":14,\"checks\":14,\"scope\":\"Owner confirmed all fourteen PR314 production functional acceptance checks. Approved core scope closed; deferred rules and commercial features unchanged.\"}},\"migrations\":[],\"newEmptyTables\":[],\"existingSchemaChanges\":[],\"ruleActivation\":\"NOT_APPROVED_NO_PROFILE_SEEDED\",\"language\":{\"summarySha256\":\"774873d8cbf9cf92d072c736b38db5d432e574c77911b51c422ca404b335a2c8\",\"referenceSha256\":\"af5f9ebd669e4e4dc73ec6ba260266bc1cc40b675e7060075a99af54e7dc5002\",\"browserSha256\":\"afe9ca1a0a9eb28e65f4f6925b1091ad19a6fd206d35dfc8ab2a7a305beeeead\",\"verificationSha256\":\"09480ba891f8ecaa9cb66f242af57661504a010e50bb5ad6d22940f63989c055\",\"scope\":\"UI_COPY_ONLY_NO_SCHEMA_OR_AUTHORITY_CHANGE\"}}")
+    require(s==expected,'PR315 UI language authority or evidence pins differ')
+
 def validate_reporting_spec(s):
     expected=json.loads("{\"releaseId\":\"PR314\",\"candidateBranch\":\"candidate/pr314-connected-reporting\",\"developmentBase\":\"89ac40d21ba143f34ab64ccc1b2430b524233e97\",\"accepted\":{\"source\":\"89ac40d21ba143f34ab64ccc1b2430b524233e97\",\"control\":\"89ac40d21ba143f34ab64ccc1b2430b524233e97\",\"data\":\"068c27f8cf2185c1100b6acf0940b686e4295bc2\",\"migrationCount\":27,\"manifest\":\"2ace7e63b1ad382d8d7e41a21284083d97a4873d4d4a2899115937986a49d37c\",\"plan\":\"65617bd4150a073e534fcb50eb4ce810d45a98cade468eb2255b80899b4e7913\",\"worker\":{\"version_id\":\"269f5f41-5cdb-428c-9110-248258ccf8dd\",\"deployment_id\":\"e5a81509-16b9-49c0-ac2c-076c5d2302e8\"},\"assets\":174,\"encryptedAssets\":8,\"ownerAcceptance\":{\"status\":\"OWNER_ACCEPTED\",\"passed\":1,\"checks\":1,\"scope\":\"Owner explicitly confirmed PR313 functional acceptance in production and closed approved Phase 2 scope. No deferred commercial activation inferred.\"}},\"migrations\":[\"20261130020000_stage5_reports.sql\"],\"newEmptyTables\":[],\"existingSchemaChanges\":[],\"ruleActivation\":\"NOT_APPROVED_NO_PROFILE_SEEDED\",\"reporting\":{\"summarySha256\":\"811d6d1cb64a71c4cfcd6478b543d60b1e6bd7f6df97d262b34f775ec3e29266\",\"referenceSha256\":\"133b23402ac465df31742c73fb11c631b453a400a3b5c658b6665b96a7edcb14\",\"browserSha256\":\"b6c57d009e87dbd70120a9e31090a25303f93114ec900fba90c7f7961f573127\",\"verificationSha256\":\"3d3bb69310a0c04e10066fec8ada356f44882dbcce3cdf0e24f31d1f45acfedb\",\"scope\":\"READ_ONLY_EXISTING_TEAM_AND_PLATFORM_AUTHORITY\"}}")
     require(s==expected,'PR314 reporting authority or evidence pins differ')
@@ -167,6 +173,19 @@ def accepted_evidence(spec,previous,previous_plan):
           'PR313 original verification evidence differs')
         from incremental_release import check_browser_record
         check_browser_record(j,load(browser))
+    if spec['releaseId']=='PR315':
+        x=spec['language']
+        require(sha(file)==x['summarySha256'] and j.get('control_source') is None and
+          j.get('release_id')=='PR314' and j.get('status')=='INSTALLED_BROWSER_SMOKE_PASS_OWNER_ACCEPTANCE_PENDING' and
+          j.get('catalogue_landing')=={'status':'PASS','root_status':302,'legacy_status':200},
+          'PR314 installed baseline summary differs')
+        verified=safe_private(previous/'asset-verification.json',kind='file')
+        browser=safe_private(previous/'pr314-browser-verification.json',kind='file')
+        require(sha(verified)==j.get('verification_evidence_sha256')==x['verificationSha256'] and
+          sha(browser)==j.get('browser_verification',{}).get('evidence_sha256')==x['browserSha256'],
+          'PR314 original verification evidence differs')
+        from incremental_release import check_browser_record
+        check_browser_record(j,load(browser))
     require(j.get('source')==a['source'] and j.get('plan_sha256')==a['plan'] and j.get('candidate_manifest_sha256')==a['manifest'] and
       j.get('R4')=='VERIFIED' and j.get('R5')=='INSTALLED' and j.get('encrypted_assets_verified')==a['encryptedAssets'],'Accepted installation checkpoint differs')
     recovery=a.get('browserRecovery')
@@ -200,6 +219,8 @@ def accepted_evidence(spec,previous,previous_plan):
         require(sha(ref)==spec['catalogue']['referenceSha256'],'PR311 schema reference differs')
     elif spec['releaseId']=='PR314':
         require(sha(ref)==spec['reporting']['referenceSha256'],'PR313 schema reference differs')
+    elif spec['releaseId']=='PR315':
+        require(sha(ref)==spec['language']['referenceSha256'],'PR314 schema reference differs')
     result={'directory':str(previous),'plan_path':str(previous_plan),'summary_sha256':sha(file),'reference_sha256':sha(ref)}
     if record_digest:result['browser_record_sha256']=record_digest
     return result,assets
@@ -318,6 +339,9 @@ def validate_plan_structure(p):
     if s['releaseId']=='PR314':
         require(prev['summary_sha256']==s['reporting']['summarySha256'] and prev['reference_sha256']==s['reporting']['referenceSha256'],
           'PR314 installed evidence pins differ')
+    if s['releaseId']=='PR315':
+        require(prev['summary_sha256']==s['language']['summarySha256'] and prev['reference_sha256']==s['language']['referenceSha256'],
+          'PR315 installed evidence pins differ')
     if p['mode']=='candidate':
         expected=[(p['source'],'push',s['candidateBranch'])]
     else:

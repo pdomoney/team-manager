@@ -118,7 +118,7 @@ $('owner-coach-action').addEventListener('click',()=>void run('coach.assign'));
 $('owner-invite-form').addEventListener('submit',e=>{
   e.preventDefault();
   const d=Object.fromEntries(new FormData(e.currentTarget));
-  if(!window.confirm('Approve this adult-only invitation for the selected first team?'))return;
+  if(!window.confirm('Approve this invitation for an adult to join the selected first team?'))return;
   void run('invite.issue',d);
 });
 refresh().catch(e=>status(

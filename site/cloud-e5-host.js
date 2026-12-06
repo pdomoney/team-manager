@@ -35,7 +35,7 @@ export function mountConnectedE5(host,{mode,play,sport,teamLabel,style={},scope,
  function fail(){
   if(disposed||mounted||failed)return;
   failed=true;clearTimeout(timer);
-  status.textContent='The play workspace could not start. Return to plays and try again. No changes were saved.';
+  status.textContent='Could not open the play workspace. No changes were saved. Return to Plays and try again.';
   status.setAttribute('role','alert');
  }
  back.addEventListener('click',()=>{if(!disposed&&!pending){if(mounted)send({type:'request-close'});else onClose(false);}});
