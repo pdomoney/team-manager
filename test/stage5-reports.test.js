@@ -67,3 +67,28 @@ test('Worker uses verified identity, closed endpoint and no-store response',asyn
  assert.equal((await handleStage5Reports(request(team,false),env,fetcher)).status,401);assert.equal(called,0);
  const r=await handleStage5Reports(request(team),env,fetcher);assert.equal(r.status,200);assert.equal(r.headers.get('cache-control'),'no-store');assert.equal(called,2);
 });
+
+test('history requests and results preserve current and historical exact scopes',()=>{
+ const list={action:'history.list',teamId:'team-a',role:'team_coach'};
+ const read={...list,action:'history.read',historyTeamId:'old-a'};
+ assert.ok(validateReportRequest(list));assert.ok(validateReportRequest(read));
+ for(const x of [{...read,historyTeamId:'team-a'},{...read,role:'team_player'},{...read,actor:'x'},{...list,historyTeamId:'old-a'}])
+  assert.equal(validateReportRequest(x),null);
+ const v={ok:true,code:'ready',data:{scope:'history',teamId:'team-a',seasons:[{teamId:'old-a',season:'2026',sport:'oztag',email:'private'}]}};
+ assert.deepEqual(projectReportResult(v,list),{scope:'history',teamId:'team-a',seasons:[{teamId:'old-a',season:'2026',sport:'oztag'}]});
+ assert.equal(projectReportResult({...v,data:{...v.data,teamId:'other'}},list),null);
+ assert.equal(projectReportResult({ok:true,code:'ready',data:snapshot()},read),null);
+ const d={...snapshot(),teamId:'old-a',season:'2026'};
+ const projected=projectReportResult({ok:true,code:'ready',data:d},read);
+ assert.equal(projected.teamId,'old-a');
+ assert.equal(buildTeamReport(projected,{...ctx,teamId:'old-a',season:'2026'},reportPeriod(projected)).held,1);
+});
+test('PR314 report projection is reused byte-for-byte in private history helper',async()=>{
+ const {readFile}=await import('node:fs/promises');
+ const original=await readFile(new URL('../supabase/migrations/20261130020000_stage5_reports.sql',import.meta.url),'utf8');
+ const candidate=await readFile(new URL('../supabase/migrations/20261207030000_phase4_season_history.sql',import.meta.url),'utf8');
+ const start=' -- Refuse a partial report rather than silently truncating any source.\n';
+ const block=original.slice(original.indexOf(start),original.indexOf('\nend;\n$$;',original.indexOf(start)));
+ assert.ok(block.length>5000);
+ assert.equal(candidate.split(block).length,2,'reuse exact report projection once');
+});

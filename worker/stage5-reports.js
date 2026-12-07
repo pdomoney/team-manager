@@ -8,6 +8,9 @@ const deny=(code,status=403)=>reply({ok:false,code},status);
 const keys=(x,k)=>obj(x)&&Object.keys(x).sort().join(',')===k.split(',').sort().join(',');
 export function validateReportRequest(v){
  if(v?.action==='owner.read'&&keys(v,'action'))return v;
+ if(v?.action==='history.list'&&keys(v,'action,teamId,role')&&typeof v.teamId==='string'&&ID.test(v.teamId)&&['team_coach','team_manager'].includes(v.role))return v;
+ if(v?.action==='history.read'&&keys(v,'action,teamId,role,historyTeamId')&&typeof v.teamId==='string'&&ID.test(v.teamId)&&
+  typeof v.historyTeamId==='string'&&ID.test(v.historyTeamId)&&v.historyTeamId!==v.teamId&&['team_coach','team_manager'].includes(v.role))return v;
  if(v?.action==='team.read'&&keys(v,'action,teamId,role')&&typeof v.teamId==='string'&&ID.test(v.teamId)&&['team_coach','team_manager'].includes(v.role))return v;
  return null;
 }
@@ -27,6 +30,14 @@ const safeCount=x=>Number.isSafeInteger(x)&&x>=0;
 export function projectReportResult(v,request){
  if(!obj(v)||!obj(v.data)||v.ok!==true||v.code!=='ready')return null;
  const d=v.data;
+ if(request.action==='history.list'){
+  if(d.scope!=='history'||d.teamId!==request.teamId||!Array.isArray(d.seasons)||d.seasons.length>100||
+   d.seasons.some(s=>!obj(s)||typeof s.teamId!=='string'||!ID.test(s.teamId)||s.teamId===request.teamId||
+    typeof s.season!=='string'||!/^20\d{2}$/.test(s.season)||typeof s.sport!=='string'||!/^[a-z][a-z0-9-]{1,30}$/.test(s.sport))||
+   new Set(d.seasons.map(s=>s.teamId)).size!==d.seasons.length||new Set(d.seasons.map(s=>s.season)).size!==d.seasons.length)return null;
+  return {scope:'history',teamId:d.teamId,seasons:d.seasons.map(s=>pick(s,['teamId','season','sport']))};
+ }
+ if(request.action==='history.read')return projectReportResult(v,{action:'team.read',teamId:request.historyTeamId,role:request.role});
  if(request.action==='owner.read'){
   if(d.scope!=='platform'||typeof d.asOf!=='string'||!obj(d.metrics)||!ownerMetrics.every(k=>safeCount(d.metrics[k])))return null;
   return {scope:d.scope,asOf:d.asOf,metrics:pick(d.metrics,ownerMetrics)};
@@ -66,8 +77,9 @@ export async function handleStage5Reports(request,env,fetchImpl=fetch){
   const base=new URL(env.SUPABASE_URL).origin;
   const user=await upstream(fetchImpl,base+'/auth/v1/user',{method:'GET',headers:{apikey:env.SUPABASE_PUBLISHABLE_KEY,Authorization:token}});
   if(!UUID.test(user?.id||'')||!(user.email_confirmed_at||user.confirmed_at))return deny('unauthenticated',401);
-  const result=await upstream(fetchImpl,base+'/rest/v1/rpc/tm_stage5_reports',{method:'POST',headers:{...adminHeaders(env),'Content-Type':'application/json'},
-   body:JSON.stringify({p_actor:user.id,p_team:input.teamId??null,p_role:input.role??null,p_action:input.action})});
+  const history=input.action.startsWith('history.');
+  const result=await upstream(fetchImpl,base+'/rest/v1/rpc/'+(history?'tm_phase4_history_report':'tm_stage5_reports'),{method:'POST',headers:{...adminHeaders(env),'Content-Type':'application/json'},
+   body:JSON.stringify({p_actor:user.id,p_team:input.teamId??null,p_role:input.role??null,p_action:input.action,...(history?{p_history:input.historyTeamId??null}:{})})});
   if(!obj(result))return deny('service-unavailable',503);
   if(result.ok!==true)return result.code==='report-capacity'?deny('report-capacity',422):deny('scope-denied');
   const data=projectReportResult(result,input);

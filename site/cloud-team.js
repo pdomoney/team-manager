@@ -1651,9 +1651,9 @@ function renderNotices(place='more',parent=main,archived=false){
     if(place==='home')button('View notices',openNoticeboard,actions(c));
   }).catch(e=>{if(epoch!==state.epoch)return;loading.textContent=explain(e);});
 }
-async function reportRead(context,current){
+async function reportRead(context,current,history=null){
   if(!current())throw Object.assign(Error(),{code:'scope-denied'});
-  const body=context.kind==='platform'?{action:'owner.read'}:{action:'team.read',teamId:context.teamId,role:roleForAction(context,'report.summary')};
+  const body=context.kind==='platform'?{action:'owner.read'}:{action:history?.action||'team.read',teamId:context.teamId,role:roleForAction(context,'report.summary'),...(history?.action==='history.read'?{historyTeamId:history.historyTeamId}:{})};
   if(context.kind!=='platform'&&!body.role)throw Object.assign(Error(),{code:'scope-denied'});
   const token=await auth.verifiedBearer();
   if(!current())throw Object.assign(Error(),{code:'scope-denied'});
@@ -1814,6 +1814,43 @@ async function openConnectedReports(owner=false){
         }catch(e){if(current())info(reportError(e),out);}
       },actions(compare));
     }
+    const history=card('Previous seasons of this team');
+    info('Only explicitly linked seasons that you have permission to view are shown. Previous seasons open read-only.',history);
+    const historyOut=h('div',{parent:history});
+    const loadHistory=button('Show previous seasons',async()=>{
+      if(!current()||loadHistory.disabled)return;
+      loadHistory.disabled=true;historyOut.replaceChildren();
+      try{
+        const list=await reportRead(ctx,current,{action:'history.list'});if(!current())return;
+        if(list?.scope!=='history'||list.teamId!==ctx.teamId||!Array.isArray(list.seasons)||
+          list.seasons.some(s=>s.sport!==ctx.sport||s.season>=ctx.season))throw Error('report-scope');
+        if(!list.seasons.length){info('No authorised previous seasons are available.',historyOut);return;}
+        const select=selectField(historyOut,'Previous season','historySeason',[['','Choose season'],...list.seasons.map(s=>[s.teamId,s.season])]);
+        const out=h('div',{parent:historyOut});
+        const view=button('Open previous season',async()=>{
+          if(!current()||view.disabled)return;
+          out.replaceChildren();const old=list.seasons.find(s=>s.teamId===select.value);if(!old)return;
+          view.disabled=true;select.disabled=true;
+          try{
+            const second=await reportRead(ctx,current,{action:'history.read',historyTeamId:old.teamId});if(!current())return;
+            const historicalContext={...ctx,teamId:old.teamId,season:old.season};
+            const oldReport=buildTeamReport(second,historicalContext,reportPeriod(second));
+            const activeReport=buildTeamReport(snapshot,ctx,reportPeriod(snapshot));
+            const meta={scope:teamDisplayName(ctx)+' · '+old.season+' (read-only)',period:'Whole season',asOf:second.asOf};
+            const sections=reportSections(oldReport);
+            info('Read-only season · '+old.season,out);
+            reportExportControls(out,sections,meta,current);
+            for(const section of sections)reportTable(section,out);
+            const comparison={title:'Whole-season comparison (same team)',head:['Season','Squad','Training held','Attendance of marked records','Results','Completed duties'],
+              rows:[oldReport,activeReport].map(r=>[r.season,visibleCount(r.squad),visibleCount(r.held),visibleRate(r.present,r.marked),
+                r.results.withResult?[r.results.won,r.results.drawn,r.results.lost].map(visibleCount).join(' / '):'Not recorded',visibleCount(r.completedDuties)])};
+            reportTable(comparison,out);
+          }catch(e){if(current())info(reportError(e),out);}
+          finally{if(current()){view.disabled=false;select.disabled=false;}}
+        },actions(historyOut));
+      }catch(e){if(current())info(reportError(e),historyOut);}
+      finally{if(current())loadHistory.disabled=false;}
+    },actions(history));
     button('Back to More',()=>void switchTab('more'),actions());
   }catch(e){if(current()){loading.textContent=reportError(e);button(owner?'Back to Platform':'Back to More',()=>void switchTab(owner?'home':'more'),actions());}}
 }
