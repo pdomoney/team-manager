@@ -1,0 +1,21 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {validateStage3D5,isStage3D5Read} from '../src/stage3d5-management-contract.js';
+const envelope={teamId:'synthetic-team',role:'team_coach',action:'season.read',input:{}};
+const proposal={sourceTeamId:'synthetic-team',sourceSeasonRef:'2027',targetSeasonRef:'2028',
+ start:'',end:'',expectedRevision:'a'.repeat(64),requestId:'b'.repeat(32),returning:[],staff:[],keepTrainingDefaults:false};
+test('connected planning accepts only the selected coach or manager team',()=>{
+ assert.ok(validateStage3D5(envelope));
+ assert.ok(validateStage3D5({...envelope,role:'team_manager'}));
+ assert.equal(isStage3D5Read('season.read'),true);
+ assert.equal(isStage3D5Read('season.plan'),false);
+ for(const role of ['team_player','team_assistant','team_volunteer','platform_owner'])assert.equal(validateStage3D5({...envelope,role}),null);
+ assert.equal(validateStage3D5({...envelope,input:{teamId:'other-team'}}),null);
+});
+test('draft input validates exactly and cannot activate or approve anything',()=>{
+ const value={...envelope,action:'season.plan',input:proposal};
+ assert.ok(validateStage3D5(value));
+ assert.equal(validateStage3D5({...value,teamId:'other-team'}),null);
+ assert.equal(validateStage3D5({...value,input:{...proposal,activate:true}}),null);
+ assert.equal(validateStage3D5({...value,action:'season.activate'}),null);
+});

@@ -125,6 +125,13 @@ jobs:
           psql -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261130020000_stage5_reports.sql
           psql -X -v ON_ERROR_STOP=1 -f supabase/tests/stage5_reports_disposable.sql
 
+      - name: Verify Phase 4 draft planning on disposable PostgreSQL
+        shell: bash
+        run: |
+          set -euo pipefail
+          psql -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261207010000_phase4_season_plans.sql
+          psql -X -v ON_ERROR_STOP=1 -f supabase/tests/phase4_season_plans_disposable.sql
+
   browser:
     # Playwright 1.55.0 needs its Ubuntu 24.04 browser dependencies.
     # Match the version-pinned WebKit job: prebuilt browsers/libraries avoid
