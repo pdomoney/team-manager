@@ -19,3 +19,15 @@ test('draft input validates exactly and cannot activate or approve anything',()=
  assert.equal(validateStage3D5({...value,input:{...proposal,activate:true}}),null);
  assert.equal(validateStage3D5({...value,action:'season.activate'}),null);
 });
+
+test('saved plan detail and independent review accept only exact scoped fields',()=>{
+ const input={requestId:'b'.repeat(32)};
+ const request={...envelope,action:'season.detail',input};
+ assert.ok(validateStage3D5(request));assert.equal(isStage3D5Read('season.detail'),true);
+ assert.equal(validateStage3D5({...request,input:{...input,reviewer:'forged'}}),null);
+ const review={...request,action:'season.review',input:{...input,expectedRevision:'a'.repeat(64),confirmed:true}};
+ assert.ok(validateStage3D5(review));assert.equal(isStage3D5Read('season.review'),false);
+ for(const patch of [{confirmed:false},{expectedRevision:'bad'},{activate:true},{roleGrants:[]}])
+  assert.equal(validateStage3D5({...review,input:{...review.input,...patch}}),null);
+ assert.equal(validateStage3D5({...review,role:'team_player'}),null);
+});

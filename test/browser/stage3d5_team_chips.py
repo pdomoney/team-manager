@@ -38,7 +38,7 @@ grants={
 operations=[];invitations=[]
 branding_grant={'active':False};club_branding={};team_branding={}
 message_log=[];notice_log=[];schedule_rows=[];attendance_rows=[];member_rows=[];reported={};competition_rows=[];match_selections={};match_record_mock={}
-season_plans=[]
+season_plans=[];season_reviews=set()
 def respond(route,body,status=200):
  return route.fulfill(status=status,content_type='application/json',body=json.dumps(body))
 def admin_right(team,role):
@@ -333,6 +333,22 @@ def bind(ctx):
   if action in ('volunteers.list','jerseys.read',
     'competitions.fixtures','duties.board','invite.list'):
    return respond(route,{'ok':True,'code':'permitted','data':[]})
+  if action in ('season.detail','season.review'):
+   if team!='stgeorge-mixed20' or role not in ('team_coach','team_manager'):
+    return respond(route,{'ok':False,'code':'scope-denied'},403)
+   v=data['input'];plan=next((p for p in season_plans if p['requestId']==v['requestId']),None)
+   if not plan:return respond(route,{'ok':False,'code':'scope-denied'},403)
+   reviewed=plan['requestId'] in season_reviews
+   result={'requestId':plan['requestId'],'reviewRevision':'c'*64,'reviewState':'reviewed' if reviewed else 'pending'}
+   if action=='season.detail':
+    returning=[dict(p,name=next(m['name'] for m in member_rows if m['personId']==p['personId']),available=True) for p in plan['returning']]
+    return respond(route,{'ok':True,'code':'permitted','data':dict(result,targetSeasonRef=plan['targetSeasonRef'],
+      start=plan['start'],end=plan['end'],returning=returning,staff=[],keepTrainingDefaults=plan['keepTrainingDefaults'],
+      trainingDefaults={'venue':'','start':'','end':''},proposedByMe=who=='manager',canReview=who=='owner' and not reviewed)})
+   if who!='owner' or v.get('expectedRevision')!='c'*64 or v.get('confirmed') is not True:
+    return respond(route,{'ok':False,'code':'role-denied'},403)
+   season_reviews.add(plan['requestId']);result['reviewState']='reviewed'
+   return respond(route,{'ok':True,'code':'committed','data':result})
   if action in ('season.read','season.plan'):
    if team!='stgeorge-mixed20' or role not in ('team_coach','team_manager'):
     return respond(route,{'ok':False,'code':'scope-denied'},403)
@@ -343,7 +359,7 @@ def bind(ctx):
     return respond(route,{'ok':True,'code':'permitted','data':{
       'snapshot':{'teamId':team,'seasonRef':'2027','revision':revision,'seasonRefs':['2027']+[p['targetSeasonRef'] for p in season_plans],
        'personIds':[p['personId'] for p in players],'staffIds':['staff-manager']},
-      'players':players,'staff':staff,'drafts':[{'targetSeasonRef':p['targetSeasonRef'],'returningPlayers':len(p['returning']),
+      'players':players,'staff':staff,'drafts':[{'requestId':p['requestId'],'targetSeasonRef':p['targetSeasonRef'],'returningPlayers':len(p['returning']),
        'selectedAppointments':len(p['staff'])} for p in season_plans],
       'trainingDefaults':{'venue':'','start':'','end':'','version':0}}})
    v=data['input']
@@ -401,7 +417,7 @@ try:
     'fresh founder login opens Platform automatically')
   login_ctx.close()
   for width in (390,1280):
-   message_log.clear();notice_log.clear();schedule_rows.clear();attendance_rows.clear();member_rows.clear();reported.clear();competition_rows.clear();match_selections.clear();season_plans.clear()
+   message_log.clear();notice_log.clear();schedule_rows.clear();attendance_rows.clear();member_rows.clear();reported.clear();competition_rows.clear();match_selections.clear();season_plans.clear();season_reviews.clear()
    branding_grant['active']=False;club_branding.clear();team_branding.clear()
    start_ops=len(operations)
    c,page=session(browser,owner_token,width)
@@ -743,6 +759,10 @@ try:
    checks.ok(len(season_plans)==1 and season_plans[0]['returning']==[{'personId':'person-example','jerseyNo':'7'}]
      and season_plans[0]['staff']==[] and not schedule_rows,
      f'[{width}] plan saved without changing staff permissions or schedule')
+   page.get_by_role('button',name='Review 2028 plan',exact=True).click()
+   page.get_by_role('heading',name='Review saved season plan').wait_for()
+   checks.ok(page.get_by_role('button',name='Confirm plan review',exact=True).count()==0 and not season_reviews,
+     f'[{width}] proposer cannot review their own plan')
    page.get_by_role('button',name='Schedule',exact=True).first.click()
    training_form=page.locator('form').filter(has=page.get_by_role('button',name='Create training',exact=True))
    training_form.get_by_label('Session title').fill('Example training')
@@ -765,6 +785,18 @@ try:
    c,page=session(browser,owner_token,width)
    page.locator('#club-chips').get_by_role('button',name='St George Oztag').click()
    page.locator('#team-chips button').first.click()
+   page.get_by_role('button',name='More',exact=True).first.click()
+   page.get_by_role('button',name='Settings').click()
+   page.get_by_role('button',name='Season and tournament',exact=True).click()
+   page.get_by_role('button',name='Manage seasons',exact=True).click()
+   page.get_by_role('button',name='Review 2028 plan',exact=True).click()
+   page.get_by_role('heading',name='Review saved season plan').wait_for()
+   page.get_by_role('button',name='Confirm plan review',exact=True).click()
+   page.get_by_text('Plan review saved. The season is not active.',exact=True).wait_for()
+   page.get_by_role('button',name='Review 2028 plan',exact=True).click()
+   page.get_by_text('Plan reviewed. Access is not approved.',exact=True).wait_for()
+   checks.ok(len(season_reviews)==1 and page.get_by_role('button',name='Confirm plan review',exact=True).count()==0,
+     f'[{width}] independent review records only plan approval')
    page.get_by_role('button',name='Schedule',exact=True).first.click()
    page.locator('.cloud-list-item').filter(has_text='Example training').get_by_role('button',name='Attendance and responses').click()
    page.get_by_role('heading',name='Training roll call').wait_for()

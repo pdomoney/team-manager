@@ -131,6 +131,8 @@ jobs:
           set -euo pipefail
           psql -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261207010000_phase4_season_plans.sql
           psql -X -v ON_ERROR_STOP=1 -f supabase/tests/phase4_season_plans_disposable.sql
+          psql -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261207020000_phase4_season_reviews.sql
+          psql -X -v ON_ERROR_STOP=1 -f supabase/tests/phase4_season_reviews_disposable.sql
 
   browser:
     # Playwright 1.55.0 needs its Ubuntu 24.04 browser dependencies.

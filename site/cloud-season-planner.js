@@ -22,7 +22,7 @@ export function checkSeasonSnapshot(data,ctx){
   !sameIds(s.staffIds,data.staff,'staffId')||data.staff.some(v=>!Object.hasOwn(labels,v.role))||
   !Array.isArray(data.drafts)||data.drafts.length!==s.seasonRefs.length-1||
   !distinct(data.drafts.map(d=>d?.targetSeasonRef))||
-  data.drafts.some(d=>!d||d.targetSeasonRef===s.seasonRef||!s.seasonRefs.includes(d.targetSeasonRef)||
+  data.drafts.some(d=>!d||typeof d.requestId!=='string'||!/^[a-f0-9]{32}$/.test(d.requestId)||d.targetSeasonRef===s.seasonRef||!s.seasonRefs.includes(d.targetSeasonRef)||
    !Number.isSafeInteger(d.returningPlayers)||d.returningPlayers<0||
    !Number.isSafeInteger(d.selectedAppointments)||d.selectedAppointments<0)||
   !data.trainingDefaults||['venue','start','end'].some(k=>typeof data.trainingDefaults[k]!=='string'))
@@ -48,6 +48,64 @@ export function seasonDraftProposal(data,ctx,values,requestId){
   returning:values.returning.map(p=>({personId:p.personId,jerseyNo:p.jerseyNo})),
   staff:[...values.staff],keepTrainingDefaults:values.keepTrainingDefaults};
 }
+export function checkSeasonDetail(d,p){
+ if(!d||d.requestId!==p.requestId||d.targetSeasonRef!==p.targetSeasonRef||
+  !/^[a-f0-9]{64}$/.test(d.reviewRevision||'')||
+  !['pending','reviewed','stale','selection-unavailable','proposer-unavailable'].includes(d.reviewState)||
+  typeof d.canReview!=='boolean'||typeof d.proposedByMe!=='boolean'||
+  d.canReview&&(d.proposedByMe||!['pending','stale'].includes(d.reviewState))||
+  typeof d.start!=='string'||typeof d.end!=='string'||typeof d.keepTrainingDefaults!=='boolean'||
+  !d.trainingDefaults||['venue','start','end'].some(k=>typeof d.trainingDefaults[k]!=='string')||
+  !Array.isArray(d.returning)||d.returning.length!==p.returningPlayers||
+  d.returning.some(x=>!x||typeof x.name!=='string'||typeof x.personId!=='string'||!id.test(x.personId)||
+   typeof x.available!=='boolean'||typeof x.jerseyNo!=='string'||x.jerseyNo!==''&&!number.test(x.jerseyNo))||
+  !distinct(d.returning.map(x=>x.personId))||
+  !Array.isArray(d.staff)||d.staff.length!==p.selectedAppointments||
+  d.staff.some(x=>!x||typeof x.name!=='string'||typeof x.staffId!=='string'||!id.test(x.staffId)||
+   typeof x.available!=='boolean'||x.available&&!Object.hasOwn(labels,x.role))||
+  !distinct(d.staff.map(x=>x.staffId))||
+  d.canReview&&[...d.returning,...d.staff].some(x=>!x.available))throw fail('service-unavailable');
+ return d;
+}
+async function showSavedPlan({p,ctx,query,ensure,ui,refresh,parent}){
+ const {card,info,button,actions,message}=ui;
+ const d=checkSeasonDetail(await query(ctx,'season.detail',{requestId:p.requestId}),p);
+ if(!ensure(ctx))return;
+ const detail=card('Review saved season plan',parent);
+ info(d.targetSeasonRef+' · '+SEASON_STATUS.planned,detail);
+ if(d.start||d.end)info([d.start,d.end].filter(Boolean).join(' to '),detail);
+ const states={pending:'Needs independent review.',reviewed:'Plan reviewed. Access is not approved.',
+ stale:'The review is no longer current.', 'selection-unavailable':'A selected player or staff member is no longer available.',
+ 'proposer-unavailable':'The person who made this plan is no longer authorised.'};
+ info(states[d.reviewState],detail);
+ info('Returning players: '+d.returning.length,detail);
+ for(const x of d.returning)info(labelPlayer(x)+(x.jerseyNo?' · #'+x.jerseyNo:'')+(x.available?'':' · No longer available'),detail);
+ info('Staff selections: '+d.staff.length,detail);
+ for(const x of d.staff)info(labelStaff(x)+(x.available?'':' · No longer available'),detail);
+ info(d.keepTrainingDefaults?'Keep the training venue and times.':'Start with blank training settings.',detail);
+ if(d.keepTrainingDefaults)info([d.trainingDefaults.venue,d.trainingDefaults.start,d.trainingDefaults.end].filter(Boolean).join(' · ')||'No training settings recorded.',detail);
+ if(d.proposedByMe&&d.reviewState!=='reviewed')info('A different authorised Coach or Manager must review this plan.',detail);
+ info('Review confirms the plan only. It does not start the season, approve access or issue jerseys.',detail);
+ const a=actions(detail);
+ button('Close review',()=>void refresh(),a);
+ if(d.canReview){
+  const save=button('Confirm plan review',async()=>{
+   if(!ensure(ctx)||save.disabled)return;
+   for(const b of a.querySelectorAll('button'))b.disabled=true;
+   try{
+    const result=await query(ctx,'season.review',{requestId:d.requestId,expectedRevision:d.reviewRevision,confirmed:true});
+    if(!ensure(ctx))return;
+    if(result?.requestId!==d.requestId||result.reviewRevision!==d.reviewRevision||result.reviewState!=='reviewed')throw fail('service-unavailable');
+    message('Plan review saved. The season is not active.');
+    await refresh();
+   }catch(e){
+    if(!ensure(ctx))return;
+    message(e?.code==='stale-version'?'The plan changed. Refresh Seasons and review it again.':'The app could not confirm the review. Refresh Seasons before you try again.',true);
+    button('Refresh Seasons',()=>void refresh(),actions(detail));
+   }
+  },a,{primary:true});
+ }
+}
 export async function renderConnectedSeasonPlanner({ctx,loading,query,ensure,ui,refresh}){
  const {h,card,info,button,actions,form,field,message}=ui;
  const data=checkSeasonSnapshot(await query(ctx,'season.read'),ctx);
@@ -58,7 +116,15 @@ export async function renderConnectedSeasonPlanner({ctx,loading,query,ensure,ui,
  info('Your current team and all its records stay active until you approve a new season.',current);
  const drafts=card('Planned seasons');
  if(!data.drafts.length)info('No season plans.',drafts);
- for(const p of data.drafts)info(p.targetSeasonRef+' · '+SEASON_STATUS.planned+' · '+p.returningPlayers+' returning players · '+p.selectedAppointments+' staff selections',drafts);
+ for(const p of data.drafts){
+  info(p.targetSeasonRef+' · '+SEASON_STATUS.planned+' · '+p.returningPlayers+' returning players · '+p.selectedAppointments+' staff selections',drafts);
+  const b=button('Review '+p.targetSeasonRef+' plan',async()=>{
+   if(!ensure(ctx)||b.disabled)return;
+   b.disabled=true;
+   try{await showSavedPlan({p,ctx,query,ensure,ui,refresh,parent:drafts});}
+   catch{if(ensure(ctx)){message('The app could not open the plan. Refresh Seasons and try again.',true);b.disabled=false;}}
+  },actions(drafts));
+ }
  const c=card('Create next season');
  info('Select the players and staff for the next season. No access permissions or jerseys are issued by this plan.',c);
  const next=nextSeasonName(ctx.season);
