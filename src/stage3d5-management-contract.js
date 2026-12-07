@@ -19,14 +19,15 @@ export const MATCHDAY_ARRIVAL_ACTIONS=Object.freeze(['matchday.arrivals.read','m
 export const BRANDING_ACTIONS=Object.freeze(['branding.read','branding.team.save','branding.club.save']);
 export const PLAY_ASSIGNMENT_ACTIONS=Object.freeze(['play.assignment.read','play.assignment.propose','play.assignment.approve','play.assignment.withdraw']);
 export const SEASON_REVIEW_ACTIONS=Object.freeze(['season.detail','season.review']);
-export const SEASON_ACTIONS=Object.freeze(['season.read','season.plan',...SEASON_REVIEW_ACTIONS]);
+export const SEASON_ACCESS_ACTIONS=Object.freeze(['season.access.read','season.access.review']);
+export const SEASON_ACTIONS=Object.freeze(['season.read','season.plan',...SEASON_REVIEW_ACTIONS,...SEASON_ACCESS_ACTIONS]);
 const ACTIONS=new Set([...SEASON_ACTIONS,...PLAY_ASSIGNMENT_ACTIONS,...COMMUNICATION_ACTIONS,...BRANDING_ACTIONS,...MATCHDAY_ARRIVAL_ACTIONS,...MATCHDAY_ACTIONS,'settings.read','settings.save','jerseys.read','jerseys.issue',
  'jerseys.return','competitions.read','competitions.create','competitions.update',
  'competitions.fixture','competitions.fixtures','messages.read','messages.prepare','messages.confirm',
  'team.members','volunteers.list','admin.status','duties.board','duties.assign','duties.withdraw','invite.list','invite.issue','invite.review-adult',
  'invite.activate','invite.revoke','player.team.read',
  'match.selection.read','match.selection.save','match.selection.publish','match.selection.withdraw','player.match.selection.read']);
-const reads=new Set(['season.read','season.detail','play.assignment.read','matchday.competition.read','matchday.read','player.matchday.read','matchday.arrivals.read','player.matchday.arrivals.read','branding.read','messages.archived','notice.archived','settings.read','jerseys.read','competitions.read','competitions.fixtures',
+const reads=new Set(['season.read','season.detail','season.access.read','play.assignment.read','matchday.competition.read','matchday.read','player.matchday.read','matchday.arrivals.read','player.matchday.arrivals.read','branding.read','messages.archived','notice.archived','settings.read','jerseys.read','competitions.read','competitions.fixtures',
  'messages.read','team.members','volunteers.list','admin.status','duties.board','invite.list','player.team.read',
  'match.selection.read','player.match.selection.read']);
 const keys=(o,k)=>Object.keys(o).every(key=>k.includes(key));
@@ -59,6 +60,15 @@ export function validateStage3D5(input){
    if(action==='season.read'){
      if(Object.keys(x).length)return null;
      return Object.freeze({teamId:input.teamId,role:input.role,action,input:Object.freeze({})});
+   }
+   if(SEASON_ACCESS_ACTIONS.includes(action)){
+     if(typeof x.requestId!=='string'||!/^[a-f0-9]{32}$/.test(x.requestId))return null;
+     if(action==='season.access.read'){
+       if(Object.keys(x).length!==1)return null;
+     }else if(!keys(x,['requestId','sourceGrantId','expectedRevision','decision','confirmed'])||Object.keys(x).length!==5||
+       typeof x.sourceGrantId!=='string'||!ID.test(x.sourceGrantId)||typeof x.expectedRevision!=='string'||!/^[a-f0-9]{64}$/.test(x.expectedRevision)||
+       !['approve','omit'].includes(x.decision)||x.confirmed!==true)return null;
+     return Object.freeze({teamId:input.teamId,role:input.role,action,input:Object.freeze({...x})});
    }
    if(SEASON_REVIEW_ACTIONS.includes(action)){
      if(typeof x.requestId!=='string'||!/^[a-f0-9]{32}$/.test(x.requestId))return null;

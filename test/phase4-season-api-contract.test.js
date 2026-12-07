@@ -31,3 +31,13 @@ test('saved plan detail and independent review accept only exact scoped fields',
   assert.equal(validateStage3D5({...review,input:{...review.input,...patch}}),null);
  assert.equal(validateStage3D5({...review,role:'team_player'}),null);
 });
+
+test('grant review requests cannot supply new roles, accounts or activation instructions',()=>{
+ const input={requestId:'b'.repeat(32)};
+ assert.ok(validateStage3D5({...envelope,action:'season.access.read',input}));
+ assert.equal(isStage3D5Read('season.access.read'),true);
+ const r={...envelope,action:'season.access.review',input:{...input,sourceGrantId:'grant-a',expectedRevision:'a'.repeat(64),decision:'approve',confirmed:true}};
+ assert.ok(validateStage3D5(r));assert.equal(isStage3D5Read('season.access.review'),false);
+ for(const patch of [{accountId:'x'},{role:'team_coach'},{activate:true},{decision:'grant'},{confirmed:false}])
+  assert.equal(validateStage3D5({...r,input:{...r.input,...patch}}),null);
+});

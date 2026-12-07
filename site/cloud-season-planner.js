@@ -67,6 +67,56 @@ export function checkSeasonDetail(d,p){
   d.canReview&&[...d.returning,...d.staff].some(x=>!x.available))throw fail('service-unavailable');
  return d;
 }
+export function checkSeasonAccess(value,detail){
+ if(!value||value.requestId!==detail.requestId||value.planRevision!==detail.reviewRevision||
+  !Array.isArray(value.candidates)||value.candidates.length>600||
+  !Number.isSafeInteger(value.returningWithoutGrant)||value.returningWithoutGrant<0||
+  !distinct(value.candidates.map(x=>x?.sourceGrantId))||
+  value.candidates.some(x=>!x||typeof x.sourceGrantId!=='string'||!id.test(x.sourceGrantId)||
+   typeof x.name!=='string'||!['team_coach','team_manager','team_assistant','team_player'].includes(x.role)||
+   (x.role==='team_player'?typeof x.personId!=='string'||!detail.returning.some(p=>p.personId===x.personId):
+    x.personId!==null||!detail.staff.some(p=>p.staffId===x.sourceGrantId&&p.role===x.role))||
+   typeof x.accessRevision!=='string'||!/^[a-f0-9]{64}$/.test(x.accessRevision)||
+   !['pending','approved','omitted','stale'].includes(x.state)||typeof x.canReview!=='boolean'||
+   x.canReview&&!['pending','stale'].includes(x.state)||x.state==='omitted'&&x.role!=='team_player')||
+  value.candidates.filter(x=>x.role!=='team_player').length!==detail.staff.length||
+  value.candidates.filter(x=>x.role==='team_player').length+value.returningWithoutGrant!==detail.returning.length)
+  throw fail('service-unavailable');
+ return value;
+}
+async function showAccessReviews({d,ctx,query,ensure,ui,refresh,parent}){
+ const {card,info,button,actions,message}=ui;
+ const value=checkSeasonAccess(await query(ctx,'season.access.read',{requestId:d.requestId}),d);
+ if(!ensure(ctx))return;
+ const c=card('Review next-season access',parent);
+ info('Review each account separately. These decisions do not give anyone access now.',c);
+ info(value.returningWithoutGrant+' returning players have no current grant available to review.',c);
+ const stateLabels={pending:'Needs review',approved:'Approved for later activation',omitted:'No access selected',stale:'Needs a new review'};
+ for(const item of value.candidates){
+  const row=card((item.role==='team_player'?'Player':labels[item.role])+' · '+(item.name||'Grant reference '+item.sourceGrantId),c);
+  info(stateLabels[item.state],row);
+  if(!item.canReview){if(['pending','stale'].includes(item.state))info('A different authorised Coach or Manager must review this access.',row);continue;}
+  const a=actions(row);
+  const decide=async decision=>{
+   if(!ensure(ctx)||!confirm((decision==='approve'?'Approve this access decision':'Do not give this player new-season access')+'? This does not activate the season.'))return;
+   for(const b of a.querySelectorAll('button'))b.disabled=true;
+   try{
+    const result=await query(ctx,'season.access.review',{requestId:d.requestId,sourceGrantId:item.sourceGrantId,
+     expectedRevision:item.accessRevision,decision,confirmed:true});
+    if(!ensure(ctx))return;
+    if(result?.sourceGrantId!==item.sourceGrantId||result.requestId!==d.requestId||
+     result.accessRevision!==item.accessRevision||result.state!==(decision==='approve'?'approved':'omitted'))throw fail('service-unavailable');
+    message('Access decision saved. No access has been granted.');
+    await refresh();
+   }catch(e){
+    if(ensure(ctx)){message(e?.code==='stale-version'?'The access record changed. Refresh the plan.':'The app could not confirm the decision. Refresh the plan.',true);
+     button('Refresh Seasons',()=>void refresh(),actions(row));}
+   }
+  };
+  button('Approve access decision',()=>void decide('approve'),a,{primary:true});
+  if(item.role==='team_player')button('Do not carry access',()=>void decide('omit'),a);
+ }
+}
 async function showSavedPlan({p,ctx,query,ensure,ui,refresh,parent}){
  const {card,info,button,actions,message}=ui;
  const d=checkSeasonDetail(await query(ctx,'season.detail',{requestId:p.requestId}),p);
@@ -88,6 +138,14 @@ async function showSavedPlan({p,ctx,query,ensure,ui,refresh,parent}){
  info('Review confirms the plan only. It does not start the season, approve access or issue jerseys.',detail);
  const a=actions(detail);
  button('Close review',()=>void refresh(),a);
+ if(d.reviewState==='reviewed'){
+  const access=button('Review access permissions',async()=>{
+   if(!ensure(ctx)||access.disabled)return;
+   access.disabled=true;
+   try{await showAccessReviews({d,ctx,query,ensure,ui,refresh,parent:detail});}
+   catch{if(ensure(ctx)){message('Access review is not available. Refresh the plan and check current permissions.',true);access.disabled=false;}}
+  },a);
+ }
  if(d.canReview){
   const save=button('Confirm plan review',async()=>{
    if(!ensure(ctx)||save.disabled)return;

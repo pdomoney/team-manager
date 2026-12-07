@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {checkSeasonSnapshot,seasonDraftProposal,checkSeasonDetail} from '../site/cloud-season-planner.js';
+import {checkSeasonSnapshot,seasonDraftProposal,checkSeasonDetail,checkSeasonAccess} from '../site/cloud-season-planner.js';
 const ctx={teamId:'example',season:'2027'};
 const data=()=>({snapshot:{teamId:'example',seasonRef:'2027',revision:'a'.repeat(64),seasonRefs:['2027'],
  personIds:['p1','p2'],staffIds:['staff1']},
@@ -34,4 +34,16 @@ test('saved plan detail fails closed for mismatched counts, unavailable selectio
  assert.equal(checkSeasonDetail(d,p),d);
  for(const patch of [{requestId:'c'.repeat(32)},{returning:[]},{proposedByMe:true},{reviewState:'reviewed'},
  {returning:[{...d.returning[0],available:false}]}])assert.throws(()=>checkSeasonDetail({...d,...patch},p));
+});
+
+test('grant decisions reconcile selected people, staff and explicit omission',()=>{
+ const d={requestId:'b'.repeat(32),reviewRevision:'a'.repeat(64),returning:[{personId:'p1'}],staff:[{staffId:'g1',role:'team_coach'}]};
+ const v={requestId:d.requestId,planRevision:d.reviewRevision,returningWithoutGrant:0,candidates:[
+  {sourceGrantId:'g1',role:'team_coach',name:'Coach',personId:null,accessRevision:'c'.repeat(64),state:'pending',canReview:false},
+  {sourceGrantId:'g2',role:'team_player',name:'Player',personId:'p1',accessRevision:'d'.repeat(64),state:'omitted',canReview:false}]};
+ assert.equal(checkSeasonAccess(v,d),v);
+ for(const patch of [{returningWithoutGrant:1},{candidates:v.candidates.slice(1)},
+ {candidates:[{...v.candidates[0],state:'omitted'},v.candidates[1]]},
+ {candidates:[v.candidates[0],{...v.candidates[1],personId:'foreign'}]}])
+ assert.throws(()=>checkSeasonAccess({...v,...patch},d));
 });
