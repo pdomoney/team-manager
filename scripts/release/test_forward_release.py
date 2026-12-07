@@ -343,13 +343,19 @@ class PR314ReportingReleaseTests(unittest.TestCase):
         with self.assertRaises(Stop):validate_spec(bad)
     def test_exact_reporting_replay(self):
         from forward_release import stage4_sql_sequence
-        rows=[{'file':str(p.relative_to(ROOT)),'sha256':sha(p)} for p in sorted((ROOT/'supabase/migrations').glob('*.sql'))]
+        # Historical PR314 replay uses its approved cutoff, as PR313 and PR315 do.
+        # Later candidate migrations must never become part of a PR314 release.
+        all_rows=[{'file':str(p.relative_to(ROOT)),'sha256':sha(p)} for p in sorted((ROOT/'supabase/migrations').glob('*.sql'))]
+        rows=[r for r in all_rows if Path(r['file']).name[:14]<='20261130020000']
         self.assertEqual(len(rows),28)
         s=json.loads((ROOT/'config/releases/pr314.json').read_text())
         p={'spec':s,'prior_migrations':rows[:27],'migrations':rows[27:]}
         sequence=stage4_sql_sequence(ROOT,p)
         self.assertEqual(len(sequence),45)
         self.assertEqual(sequence[-2:],[rows[-1]['file'],'supabase/tests/stage5_reports_disposable.sql'])
+        if len(all_rows)>len(rows):
+            with self.assertRaises(Stop):
+                stage4_sql_sequence(ROOT,{'spec':s,'prior_migrations':rows[:27],'migrations':all_rows[27:]})
         p['migrations'][0]['sha256']='0'*64
         with self.assertRaises(Stop):stage4_sql_sequence(ROOT,p)
 class PR315LanguageReleaseTests(unittest.TestCase):
