@@ -12,6 +12,15 @@ test('PR315 replaces only reviewed UI copy and preserves all other accepted sour
  for(const f of manifest.files){
   assert.match(f.path,/^site\/(?:cloud-[a-z0-9-]+\.(?:html|js)|app\.js)$/);
   let src=readFileSync(new URL(f.path,root),'utf8');
+  // Phase 4 owner-approved successor contract: reverse exactly the three
+  // reviewed integration insertions, then run the unchanged PR315 proof.
+  // Every other byte and all 95 historical copy replacements remain pinned.
+  if(f.path==='site/cloud-management-experience.js'){
+   for(const insertion of ["import {renderConnectedSeasonPlanner} from './cloud-season-planner.js';\n","      if(section==='Seasons')await renderConnectedSeasonPlanner({ctx,loading,query,ensure,ui,refresh:()=>open('Seasons')});\n","        button('Manage seasons',()=>void open('Seasons'),actions(c));\n"]){
+    assert.equal(src.split(insertion).length,2,'Unexpected Phase 4 integration diff');
+    src=src.replace(insertion,'');
+   }
+  }
   for(const [before,after] of [...f.edits].reverse()){
    assert.notEqual(before,after);
    assert.equal(src.split(after).length,2,'Missing or ambiguous reviewed copy: '+f.path+' '+after);

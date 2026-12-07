@@ -1,0 +1,28 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {checkSeasonSnapshot,seasonDraftProposal} from '../site/cloud-season-planner.js';
+const ctx={teamId:'example',season:'2027'};
+const data=()=>({snapshot:{teamId:'example',seasonRef:'2027',revision:'a'.repeat(64),seasonRefs:['2027'],
+ personIds:['p1','p2'],staffIds:['staff1']},
+ players:[{personId:'p1',name:'Example Player'},{personId:'p2',name:''}],
+ staff:[{staffId:'staff1',role:'team_manager',name:'Example Manager'}],drafts:[],trainingDefaults:{venue:'Field',start:'18:00',end:'19:00'}});
+const values=()=>({targetSeasonRef:'2028',start:'',end:'',returning:[{personId:'p1',jerseyNo:'7'}],staff:[],keepTrainingDefaults:false});
+test('connected review selects only explicit candidates and never asserts grants or eligibility',()=>{
+ const d=data(),v=values(),r=seasonDraftProposal(d,ctx,v,'b'.repeat(32));
+ assert.deepEqual(r.returning,[{personId:'p1',jerseyNo:'7'}]);
+ assert.equal(r.sourceTeamId,'example');assert.equal(r.expectedRevision,'a'.repeat(64));
+ assert.deepEqual(r.staff,[]);assert.equal(r.keepTrainingDefaults,false);
+ assert.equal(Object.hasOwn(r,'activate'),false);assert.equal(Object.hasOwn(r,'grants'),false);
+ r.returning[0].jerseyNo='8';assert.equal(v.returning[0].jerseyNo,'7');
+});
+test('incomplete, foreign or duplicate snapshots are rejected',()=>{
+ assert.throws(()=>checkSeasonSnapshot(data(),{...ctx,teamId:'foreign'}));
+ for(const patch of [{players:[]},{staff:[{staffId:'staff1',role:'platform_owner',name:'x'}]},
+ {drafts:[{targetSeasonRef:'2028',returningPlayers:0,selectedAppointments:0}]}])
+ assert.throws(()=>checkSeasonSnapshot({...data(),...patch},ctx));
+});
+test('invalid or stale review inputs never reach the save path',()=>{
+ for(const patch of [{targetSeasonRef:'2027'},{start:'2028-02-30'},
+ {returning:[{personId:'foreign',jerseyNo:'7'}]},{returning:[{personId:'p1',jerseyNo:'7'},{personId:'p2',jerseyNo:'7'}]},
+ {staff:['foreign']}])assert.throws(()=>seasonDraftProposal(data(),ctx,{...values(),...patch},'b'.repeat(32)));
+});

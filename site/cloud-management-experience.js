@@ -1,3 +1,4 @@
+import {renderConnectedSeasonPlanner} from './cloud-season-planner.js';
 import {TEAM_MESSAGE_TEMPLATES,trainingReminderText,trainingCancellationText,
   availabilityRequestText,projectedCloudSession,nextCloudTraining,cancelledCloudTraining,
   cloudAvailabilityEvents,nextMatchMessageText,competitionCountdownText,
@@ -47,6 +48,7 @@ export function createCloudManagementExperience({
       const rights=await query(ctx,'admin.status');
       const canAdmin=rights.canAdmin===true;
       if(section==='Settings')await settings(ctx,loading,canAdmin);
+      if(section==='Seasons')await renderConnectedSeasonPlanner({ctx,loading,query,ensure,ui,refresh:()=>open('Seasons')});
       if(section==='Jerseys')await jerseys(ctx,loading,canAdmin);
       if(section==='Competitions')await competitions(ctx,loading,canAdmin);
       // A Coach keeps coaching communications after a Manager takes over
@@ -105,6 +107,7 @@ export function createCloudManagementExperience({
       }else if(key==='season'){
         info('Team competition entry does not grant control of an official fixture or prove player eligibility.',c);
         button('Open leagues and tournaments',()=>void open('Competitions'),actions(c),{primary:true});
+        button('Manage seasons',()=>void open('Seasons'),actions(c));
       }else if(key==='contacts'){
         if(canAdmin){
           const f=saveForm(d=>({contactName:text(d.get('contactName')).trim(),
