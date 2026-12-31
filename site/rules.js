@@ -13,18 +13,22 @@
 // merges it.
 
 export const RULES = {
-  pack: 1,
-  updated: '2026-10-18',
+  pack: 2,
+  updated: '2027-01-01',
   changes: [
     { pack: 1, date: '2026-10-18', sports: ['oztag', 'league', 'league-tag'],
       notice: 'The official rules are now in the app, under Tactics › Rules. In Oztag, kicking is legal on any tag, and a kick that goes dead over the try line untouched is a tap 10 m out, not a drop-out.',
       summary: 'First rule sets: Oztag (Australian Oztag rule book), rugby league 6–12 and 13+, and league tag. Kicking in Oztag is legal on any tag, and an untouched kick over the try line is the defence’s tap 10 m out, so the kicking and defence game systems were reworded.',
-      rules: ['oztag.kick.allowed', 'oztag.kick.overline', 'oztag.mixed.try'] }
+      rules: ['oztag.kick.allowed', 'oztag.kick.overline', 'oztag.mixed.try'] },
+    { pack: 2, date: '2027-01-01', sports: ['league'],
+      notice: 'Rugby league (13+): at the play the ball, face their goal line, put the ball in front of your foot and really play it back with your foot; dropping it is a knock-on. A try can’t be scored with your back.',
+      summary: 'International Rugby League amended the International Laws from 1 January 2026: a stricter play the ball (genuine attempt with the foot, dropping it is a knock-on, the marker can’t kick or heel it), no try grounded with the back, and the loose forward must pack behind the second row with a penalty for deliberately locking the ball in the scrum.',
+      rules: ['league.ptb', 'league.grounding', 'league.scrum'] }
   ],
   sources: {
     oztag: { title: 'Australian Oztag / ITF Official Rulebook', edition: 'Updated 2022 (2025 page footers)', url: 'https://api.oztag.com.au/wp-content/uploads/2026/09/AO-RULEBOOK-2022.pdf', checked: '2026-10-18' },
     'league-juniors': { title: 'National Junior League Laws, 6–12 years', edition: 'Official 2026', url: 'https://www.playrugbyleague.com/media/18199/2026-national-6-12-junior-league-laws.pdf', checked: '2026-10-18' },
-    'league-intl': { title: 'Rugby League Laws of the Game, International Level', edition: '2023', url: 'https://www.playrugbyleague.com/media/14513/nrl-international-rules-book-2023_web-version-1.pdf', checked: '2026-10-18' },
+    'league-intl': { title: 'Rugby League Laws of the Game, International Level', edition: '2023, with IRL amendments from 1 January 2026', url: 'https://www.playrugbyleague.com/media/14513/nrl-international-rules-book-2023_web-version-1.pdf', amendments: 'https://www.intrl.sport/article/667/amendments-to-international-laws-2026', checked: '2027-01-01' },
     'league-tag': { title: 'League Tag Laws of the Game', edition: '2018 (November 2017)', url: 'https://www.playrugbyleague.com/media/16327/league-tag-laws-of-the-game-2018-1.pdf', checked: '2026-10-18' }
   },
   sports: {
@@ -75,11 +79,12 @@ export const RULES = {
       rules: [
         { id: 'league.players', topic: 'Players', text: 'Up to 13 on the field, at least 9. Interchange is set by the competition.', ref: 'S4' },
         { id: 'league.set', topic: 'Tackles', text: 'Five play-the-balls, then a handover at the sixth tackle.', ref: 'S11, S13' },
-        { id: 'league.ptb', topic: 'Play the ball', text: 'The tackled player gets up, lifts the ball clear and heels it back. One opponent may mark; the dummy half stands directly behind.', ref: 'S13' },
+        { id: 'league.ptb', topic: 'Play the ball', text: 'The tackled player gets up, lifts the ball clear, faces the opponents’ goal line, places it in front of the foremost foot and makes a genuine attempt to play it backwards with the foot; dropping it is a knock-on. One opponent may mark but can’t kick or heel the ball; the dummy half stands directly behind.', ref: 'S13; IRL amendments 2026' },
         { id: 'league.defence', topic: 'Defence', text: 'Defenders retire 10 m and can’t advance until the ball clears the ruck.', ref: 'S13' },
         { id: 'league.kick', topic: 'Kicking', text: 'Kicking is allowed. 40/20: from inside our 40 m to bounce into touch inside their 20 m gives our tap 20 m in. 20 m restart is optional from the centre of the 20 m line. Drop-outs from the goal line or 20 m line must travel 10 m.', ref: 'S2, S8, S9' },
+        { id: 'league.grounding', topic: 'Scoring', text: 'Ground the ball with the hand or arm, or by covering it with the front of the body between the waist and the neck. A try can’t be scored with the back.', ref: 'S2, S6; IRL amendments 2026' },
         { id: 'league.scoring', topic: 'Scoring', text: 'Try 4, conversion and penalty goal 2, field goal 1 (2 from outside 40 m).', ref: 'S6' },
-        { id: 'league.scrum', topic: 'Scrums', text: 'Scrums form at right angles to touch, 3-2-1 with six forwards; the non-offending team gets the loose head and feed.', ref: 'S12' },
+        { id: 'league.scrum', topic: 'Scrums', text: 'Scrums form at right angles to touch, 3-2-1 with six forwards; the non-offending team gets the loose head and feed. The loose forward packs behind the second row, head between them and arms bound; deliberately locking the ball in is a penalty.', ref: 'S12; IRL amendments 2026' },
         { id: 'league.sinbin', topic: 'Penalties', text: 'Sin bin 10 minutes. Shoulder charges and contact with the head or neck are misconduct.', ref: 'S15–S16' },
         { id: 'league.game', topic: 'Field', text: 'Standard game 80 minutes with a 5-minute break; competitions may shorten it. Field 100 × 68 m.', ref: 'S1, S7' }
       ],
@@ -98,7 +103,7 @@ export const RULES = {
           rules: [{ id: 'league.junior.format', topic: 'Format', text: 'Tackle. 2 passes before the carrier may run (vests); no scrums.', ref: 'Game model' }] },
         { id: 'u13-14', name: '13–14', values: { defence: 5 }, rules: [{ id: 'league.defence', topic: 'Defence', text: 'Defenders retire 5 m (14 and under) and can’t advance until the ball clears the ruck.', ref: 'S13' }] },
         { id: 'men', name: 'Open men', categories: ['men'] },
-        { id: 'women', name: 'Open women', categories: ['women'], note: 'The international laws have no separate women’s rules; game length and other differences are competition rules.' }
+        { id: 'women', name: 'Open women', categories: ['women'], note: 'The international laws have no separate women’s rules (an IRL playing condition allows 10 interchanges in senior women’s internationals); game length and other differences are competition rules.' }
       ]
     },
     'league-tag': {

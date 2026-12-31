@@ -68,11 +68,12 @@ test('most males on field comes from the rule set unless the team has its own nu
 });
 
 test('rule updates: what is new for a team, and what it affects', () => {
-  const R = { ...RULES, changes: [...RULES.changes, { pack: 2, date: '2027-01-10', sports: ['oztag'], summary: 'Kick height', rules: ['oztag.kick.height'] }, { pack: 3, date: '2027-02-01', sports: ['league'], summary: 'League', rules: ['league.kick'] }] };
-  assert.deepEqual(M.rulesNew({}, 'oztag', R).map(c => c.pack), [2, 1]);
-  assert.deepEqual(M.rulesNew({ rulesSeen: 1 }, 'oztag', R).map(c => c.pack), [2]);
-  assert.deepEqual(M.rulesNew({ rulesSeen: 3 }, 'oztag', R), []);
-  assert.deepEqual(M.rulesNew({ rulesSeen: 1 }, 'league', R).map(c => c.pack), [3]);
+  const P = RULES.pack;
+  const R = { ...RULES, changes: [...RULES.changes, { pack: P + 1, date: '2099-01-10', sports: ['oztag'], summary: 'Kick height', rules: ['oztag.kick.height'] }, { pack: P + 2, date: '2099-02-01', sports: ['league'], summary: 'League', rules: ['league.kick'] }] };
+  assert.deepEqual(M.rulesNew({}, 'oztag', R).map(c => c.pack), [P + 1, ...RULES.changes.filter(c => c.sports.includes('oztag')).map(c => c.pack).sort((a, b) => b - a)]);
+  assert.deepEqual(M.rulesNew({ rulesSeen: P }, 'oztag', R).map(c => c.pack), [P + 1]);
+  assert.deepEqual(M.rulesNew({ rulesSeen: P + 2 }, 'oztag', R), []);
+  assert.deepEqual(M.rulesNew({ rulesSeen: P }, 'league', R).map(c => c.pack), [P + 2]);
   const items = [{ kind: 'system', id: 'kick', rules: ['oztag.kick.height', 'oztag.kick.touch'] }, { kind: 'play', id: 'q', rules: ['oztag.ptb'] }];
   const bylaws = [{ id: 'b1', text: 'Kicks below the hip', replaces: 'oztag.kick.height' }, { id: 'b2', text: 'Games 2 × 15', replaces: '' }];
   const rv = M.ruleReview(M.rulesNew({ rulesSeen: 1 }, 'oztag', R), items, bylaws);
