@@ -10,7 +10,7 @@ test('P11C international rugby league breakdown uses explicit selected source on
  assert.deepEqual(league.events.map(e=>[e.id,e.points]),[
  ['tries',4],['conversions',2],['penaltyGoals',2],
  ['fieldGoals',1],['twoPointFieldGoals',2]]);
- assert.equal(league.source.checked,'2026-10-18');
+ assert.equal(league.source.checked,'2027-01-01');
  assert.equal(league.persistable,false);
  assert.equal(league.changesWorkspace,false);
  assert.ok(Object.isFrozen(league)&&Object.isFrozen(league.events));
